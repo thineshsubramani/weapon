@@ -6,17 +6,23 @@ CONTAINER_NAME = weapon-live
 CACHE_VOLUME = nvim_test_cache_vol
 WORKSPACE_DIR = $(shell pwd)
 
-.PHONY: help build test clean nuclear
+.PHONY: help build test test-bin test-etc clean nuclear
 
 # Default target when you just type 'make'
 help:
 	@echo "Available commands:"
-	@echo "  make build   - Build and tag image directly using Dockerfile"
-	@echo "  make test    - Run interactive test mapping current directory"
-	@echo "  make clean   - Force stop test container and remove named volume"
-	@echo "  make nuclear - Remove container, volume, image, and free build cache"
+	@echo "  make build    - Build and tag image directly using Dockerfile"
+	@echo "  make test     - Run interactive test mapping current directory to /workspace"
+	@echo "  make test-bin - Mount host /bin to container /root/host_bin (Leverage host tools)"
+	@echo "  make test-etc - Mount host /etc to container /root/host_etc (Test full RW access)"
+	@echo "  make clean    - Force stop test container and remove named volume"
+	@echo "  make nuclear  - Remove container, volume, image, and free build cache"
 
-# 1. Build using direct Docker CLI with no-cache option
+# Helper to ensure cache volume exists safely without throwing errors
+_create_vol:
+	@docker volume inspect $(CACHE_VOLUME) >/dev/null 2>&1 || docker volume create $(CACHE_VOLUME)
+
+
 build:
 	@echo "Building image from Dockerfile: $(FULL_IMAGE)..."
 	docker build --no-cache -t $(FULL_IMAGE) .
@@ -32,6 +38,30 @@ test:
 		-v "$(WORKSPACE_DIR)":/workspace:Z \
 		-v $(CACHE_VOLUME):/root/.cache/nvim \
 		$(FULL_IMAGE)
+
+
+# 3. Mount host /bin safely into the container's home directory
+test-bin: _create_vol
+	@echo "Launching environment with host /bin mounted inside container /root/host_bin..."
+	docker run --rm -it \
+		--name $(CONTAINER_NAME) \
+		--security-opt label=disable \
+		-v "$(WORKSPACE_DIR)":/workspace:Z \
+		-v /bin:/root/host_bin:ro \
+		-v $(CACHE_VOLUME):/root/.cache/nvim \
+		$(FULL_IMAGE)
+
+# 4. Mount host /etc in Read-Write mode to test host file modification boundaries
+test-etc: _create_vol
+	@echo "Launching environment with host /etc mounted Read-Write inside container /root/host_etc..."
+	docker run --rm -it \
+		--name $(CONTAINER_NAME) \
+		--security-opt label=disable \
+		-v "$(WORKSPACE_DIR)":/workspace:Z \
+		-v /etc:/root/host_etc:rw,z \
+		-v $(CACHE_VOLUME):/root/.cache/nvim \
+		$(FULL_IMAGE)
+
 
 # 3. Clean up specific container instances and volumes
 clean:
