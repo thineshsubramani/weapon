@@ -1,9 +1,28 @@
 -- Runs inside a real Neovim instance. Never write to the mounted project.
+local function run_python()
+  local dir = vim.fn.tempname() .. " test"
+  vim.fn.mkdir(dir, "p")
+  local file = dir .. "/hello world.py"
+  vim.fn.writefile({ 'print("weapon runner OK")' }, file)
+  vim.cmd.edit(vim.fn.fnameescape(file))
+  local editor = vim.api.nvim_get_current_win()
+  for _ = 1, 2 do
+    require("weapon.terminal").run()
+    assert(vim.api.nvim_get_current_win() == editor, "runner took focus")
+    local buf = vim.t.weapon_run_buffer
+    assert(vim.wait(5000, function()
+      return vim.api.nvim_buf_get_lines(buf, 0, 1, false)[1] == "weapon runner OK"
+    end), "runner lost output")
+  end
+  vim.fn.delete(dir, "rf")
+end
+
 local function check()
   assert(vim.v.errmsg == "", vim.v.errmsg)
   assert(require("chadrc").base46.theme == "ayu_dark")
   assert(vim.fn.maparg("<C-q>", "n", false, true).callback, "missing terminal switch")
   local plugins = require("lazy.core.config").plugins
+  assert(plugins["cmp-path"] and not plugins["cmp-async-path"], "unexpected path source")
   for name, spec in pairs(plugins) do
     assert(vim.uv.fs_stat(spec.dir), "missing plugin: " .. name)
   end
@@ -24,6 +43,7 @@ local function check()
   vim.cmd "setfiletype go"
   assert(vim.fn.maparg(" r", "n", false, true).callback, "Go run mapping missing")
   assert(not package.loaded["dap-go"], "opening Go loaded debugger")
+  if profile == "python" or profile == "full" then run_python() end
   assert(vim.v.errmsg == "", vim.v.errmsg)
 end
 local ok, err = pcall(check)

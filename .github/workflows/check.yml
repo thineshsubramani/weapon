@@ -17,7 +17,7 @@ jobs:
       NVIM_APPNAME: weapon-ci
       GIT_TERMINAL_PROMPT: '0'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Install Neovim 0.12.3
@@ -27,7 +27,7 @@ jobs:
           if [ "$RUNNER_OS" = Windows ]; then
             curl -fsSL --retry 3 "$url/nvim-win64.zip" -o editor.zip
             echo '63daa0a0374f2255d2fb4c0867fcacc64a09c8d7ec1c349f781aff1b8350a8ad  editor.zip' | sha256sum -c -
-            unzip -q editor.zip
+            pwsh -NoProfile -Command "Expand-Archive -LiteralPath editor.zip -DestinationPath ."
             cygpath -w "$PWD/nvim-win64/bin" >> "$GITHUB_PATH"
           else
             curl -fsSL --retry 3 "$url/nvim-linux-x86_64.tar.gz" -o editor.tgz
@@ -47,7 +47,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - run: make build smoke
