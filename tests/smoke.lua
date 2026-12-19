@@ -13,6 +13,7 @@ local function run_python()
     assert(vim.wait(5000, function()
       return vim.api.nvim_buf_get_lines(buf, 0, 1, false)[1] == "weapon runner OK"
     end), "runner lost output")
+    assert(vim.api.nvim_get_current_win() == editor, "editor lost focus after output")
   end
   vim.fn.delete(dir, "rf")
 end
