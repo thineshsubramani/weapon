@@ -1,0 +1,8 @@
+**
+!Dockerfile
+!nvim/
+!nvim/**
+!scripts/
+!scripts/container.sh
+!tests/
+!tests/smoke.lua

@@ -1,0 +1,53 @@
+name: Check weapon
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  nvim:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    defaults:
+      run:
+        shell: bash
+    env:
+      NVIM_APPNAME: weapon-ci
+      GIT_TERMINAL_PROMPT: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install Neovim 0.12.3
+        run: |
+          set -eu
+          url=https://github.com/neovim/neovim/releases/download/v0.12.3
+          if [ "$RUNNER_OS" = Windows ]; then
+            curl -fsSL --retry 3 "$url/nvim-win64.zip" -o editor.zip
+            echo '63daa0a0374f2255d2fb4c0867fcacc64a09c8d7ec1c349f781aff1b8350a8ad  editor.zip' | sha256sum -c -
+            unzip -q editor.zip
+            cygpath -w "$PWD/nvim-win64/bin" >> "$GITHUB_PATH"
+          else
+            curl -fsSL --retry 3 "$url/nvim-linux-x86_64.tar.gz" -o editor.tgz
+            echo 'c441b547142860bf01bcce39e36cbed185c41112813e15443b16e5237750724d  editor.tgz' | sha256sum -c -
+            tar -xzf editor.tgz
+            echo "$PWD/nvim-linux-x86_64/bin" >> "$GITHUB_PATH"
+          fi
+      - name: Link, bootstrap, check the desktop and Termux settings, then undo
+        run: |
+          set -eu
+          nvim -l install.lua
+          nvim -l install.lua
+          WEAPON_TEST=desktop nvim --headless -n -i NONE '+lua dofile("tests/smoke.lua")' '+qa!'
+          TERMUX_VERSION=test WEAPON_TEST=tablet nvim --headless -n -i NONE '+lua dofile("tests/smoke.lua")' '+qa!'
+          nvim -l install.lua --undo
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: make build smoke

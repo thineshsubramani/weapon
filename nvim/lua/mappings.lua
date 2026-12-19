@@ -1,0 +1,28 @@
+require "nvchad.mappings"
+local map = vim.keymap.set
+local host = require "weapon.platform"
+
+map("n", ";", ":", { desc = "Enter command mode" })
+map("t", "<Esc>", [[<C-\><C-n>]], { desc = "Leave terminal mode" })
+map({ "n", "i", "t" }, "<C-q>", function()
+  require("weapon.terminal").toggle()
+end, { desc = "Switch between code and terminal" })
+
+if host.local_tablet then
+  -- Keep the first j immediate. Alt+h takes precedence over NvChad's split.
+  for key, arrow in pairs { h = "Left", j = "Down", k = "Up", l = "Right" } do
+    map({ "n", "i", "x", "c" }, "<M-" .. key .. ">", "<" .. arrow .. ">", { desc = "Move " .. arrow })
+  end
+else
+  map("i", "jk", "<Esc>")
+end
+
+vim.api.nvim_create_autocmd("FileType", {
+  group = vim.api.nvim_create_augroup("WeaponRun", { clear = true }),
+  pattern = { "go", "python" },
+  callback = function(ev)
+    map("n", "<leader>r", function()
+      require("weapon.terminal").run()
+    end, { buffer = ev.buf, desc = "Run current file" })
+  end,
+})
