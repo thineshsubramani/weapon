@@ -13,7 +13,10 @@ local function run_python()
     assert(vim.wait(5000, function()
       return vim.api.nvim_buf_get_lines(buf, 0, 1, false)[1] == "weapon runner OK"
     end), "runner lost output")
-    assert(vim.api.nvim_get_current_win() == editor, "editor lost focus after output")
+    assert(vim.api.nvim_get_current_win() == editor, "editor lost focus after output " .. vim.inspect {
+      expected = editor, current = vim.api.nvim_get_current_win(), file = vim.api.nvim_buf_get_name(0),
+      filetype = vim.bo.filetype, output = vim.t.weapon_output, windows = vim.api.nvim_list_wins(),
+    })
   end
   vim.fn.delete(dir, "rf")
 end
@@ -43,7 +46,13 @@ local function check()
   vim.cmd "SheetToggleFloat"
   assert(vim.api.nvim_win_get_config(0).relative == "editor", "expected Sheet float")
   vim.cmd "SheetToggleFloat"
+  -- Sheet defers window cleanup until after WinLeave and BufWipeout.
+  -- Check focus after those events before starting the next independent scenario.
+  local drained = false
+  vim.schedule(function() drained = true end)
+  assert(vim.wait(2000, function() return drained end, 5), "Sheet events did not drain")
   assert(vim.api.nvim_get_current_win() == origin, "Sheet lost source window")
+  assert(#vim.api.nvim_list_wins() == 1, "Sheet left a window open")
   local profile = vim.env.WEAPON_TEST
   if profile == "desktop" or profile == "tablet" then dofile "tests/platform.lua" end
   if profile == "full" or profile == "go" then
