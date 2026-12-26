@@ -43,18 +43,16 @@ local function check()
     vim.schedule(function() done = true end)
     assert(vim.wait(2000, function() return done end, 5), "events did not drain")
   end
-  local function windows()
-    local result = {}
-    for _, w in ipairs(vim.api.nvim_list_wins()) do
-      local buf = vim.api.nvim_win_get_buf(w)
-      table.insert(result, ("%s%d %s %s %s"):format(w == vim.api.nvim_get_current_win() and "*" or "",
-        w, vim.bo[buf].filetype, vim.api.nvim_win_get_config(w).relative, vim.api.nvim_buf_get_name(buf)))
-    end
-    return table.concat(result, " | ")
-  end
+  -- NvChad may open its own floating window during startup. Test from
+  -- the normal editing window and leave any existing UI windows alone.
   settle()
-  print("Before Sheet: " .. windows())
-  local origin = vim.api.nvim_get_current_win()
+  local before, origin = {}, nil
+  for _, w in ipairs(vim.api.nvim_list_wins()) do
+    before[w] = true
+    if vim.api.nvim_win_get_config(w).relative == "" then origin = w end
+  end
+  assert(origin, "missing editing window")
+  vim.api.nvim_set_current_win(origin)
   vim.cmd "SheetToggleSidebar"
   local sheet = require "sheet"
   assert(#sheet.lookup("go for cond struct") == 3)
@@ -65,9 +63,10 @@ local function check()
   -- Sheet defers window cleanup until after WinLeave and BufWipeout.
   -- Check focus after those events before starting the next independent scenario.
   settle()
-  print("After Sheet: " .. windows())
   assert(vim.api.nvim_get_current_win() == origin, "Sheet lost source window")
-  assert(#vim.api.nvim_list_wins() == 1, "Sheet left a window open")
+  for _, w in ipairs(vim.api.nvim_list_wins()) do
+    assert(before[w], "Sheet left a window open")
+  end
   local profile = vim.env.WEAPON_TEST
   if profile == "desktop" or profile == "tablet" then dofile "tests/platform.lua" end
   if profile == "full" or profile == "go" then
