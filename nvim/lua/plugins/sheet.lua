@@ -23,7 +23,7 @@ return {
     opts = {
       layout = "sidebar",
       side = "right",
-      width = 48,
+      width = 35,
       cards = true,
       max_cards = 3,
       color = true,

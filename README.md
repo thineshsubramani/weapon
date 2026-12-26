@@ -86,3 +86,9 @@ Project dependencies may still need a network.
 
 One folder per tool. Neovim lives in [nvim/](nvim/). Bash and Zsh can get their own
 folders later. The installer only links Neovim.
+
+## Interactive file runner
+
+Space r saves and runs the current Go or Python file in NvChad's horizontal Alt+h shell. The shell opens on demand, reappears when hidden, and remains interactive. Ctrl+q switches focus between code and this shell. The Termux arrow mappings are unchanged. Use Ctrl+q there to reach the shared terminal.
+
+Run from an idle prompt. On Linux the runner checks the foreground process group to avoid typing into an active program. Finish that job or interrupt it in the terminal before running again. On Bash and Zsh each command runs in the file's directory in a subshell. Older output scrolls into history and the new command starts at the top of the pane. Long output scrolls normally. The Sheet sidebar defaults to 35 columns.

@@ -1,23 +1,73 @@
 -- Runs inside a real Neovim instance. Never write to the mounted project.
-local function run_python()
+-- Run in a scratch project with spaces, using NvChad's actual Alt+h shell.
+local function runner_test(profile)
+  local api = vim.api
   local dir = vim.fn.tempname() .. " test"
   vim.fn.mkdir(dir, "p")
-  local file = dir .. "/hello world.py"
-  vim.fn.writefile({ 'print("weapon runner OK")' }, file)
-  vim.cmd.edit(vim.fn.fnameescape(file))
-  local editor = vim.api.nvim_get_current_win()
-  for _ = 1, 2 do
-    require("weapon.terminal").run()
-    assert(vim.api.nvim_get_current_win() == editor, "runner took focus")
-    local buf = vim.t.weapon_run_buffer
-    assert(vim.wait(5000, function()
-      return vim.api.nvim_buf_get_lines(buf, 0, 1, false)[1] == "weapon runner OK"
-    end), "runner lost output")
-    assert(vim.api.nvim_get_current_win() == editor, "editor lost focus after output " .. vim.inspect {
-      expected = editor, current = vim.api.nvim_get_current_win(), file = vim.api.nvim_buf_get_name(0),
-      filetype = vim.bo.filetype, output = vim.t.weapon_output, windows = vim.api.nvim_list_wins(),
-    })
+  local runner = require "weapon.terminal"
+  local term = require "nvchad.term"
+  local function alt_h()
+    term.toggle { pos = "sp", id = "htoggleTerm" }
+    vim.cmd.stopinsert()
   end
+  local function shell()
+    for _, t in pairs(vim.g.nvchad_terms) do
+      if t.id == "htoggleTerm" then return t.buf end
+    end
+  end
+  local editor = api.nvim_get_current_win()
+  if profile == "full" then
+    alt_h()
+    api.nvim_set_current_win(editor)
+  end
+  local buf = shell()
+  local job
+  local function lines()
+    return api.nvim_buf_get_lines(buf, 0, -1, false)
+  end
+  local function await(text)
+    local found = vim.wait(60000, function()
+      return vim.tbl_contains(lines(), text)
+    end, 20)
+    assert(found, "missing " .. text .. " in " .. vim.inspect(lines()))
+    assert(api.nvim_get_current_win() == editor, "runner stole focus")
+  end
+  local function run(name, source, expected)
+    local file = dir .. "/" .. name
+    vim.fn.writefile(source, file)
+    vim.cmd.edit(vim.fn.fnameescape(file))
+    runner.run()
+    assert(api.nvim_get_current_win() == editor, "runner took focus")
+    buf = buf or shell()
+    assert(buf and shell() == buf and vim.fn.bufwinid(buf) ~= -1, "runner lost shared shell")
+    job = job or vim.b[buf].terminal_job_id
+    assert(job == vim.b[buf].terminal_job_id, "runner replaced interactive shell")
+    await(expected)
+  end
+  local python = profile == "python"
+  if python then
+    run("hello world.py", { 'print("first run")' }, "first run")
+  else
+    run("test.go", { "package main", 'func main() { println("first run") }' }, "first run")
+    assert(vim.tbl_contains(lines(), "go run test.go"), "missing Go command")
+  end
+  api.nvim_chan_send(job, "echo interactive-shell-ok\r")
+  await("interactive-shell-ok")
+  if python then
+    run("hello world.py", { 'print("second run")' }, "second run")
+  else
+    run("test.go", { "package main", 'func main() { println("second run") }' }, "second run")
+  end
+  assert(vim.tbl_contains(lines(), "first run"), "previous output lost")
+  alt_h()
+  assert(vim.fn.bufwinid(buf) == -1, "Alt+h did not hide shell")
+  if profile == "go" then
+    run("test.go", { "package main", 'func main() { println("third run") }' }, "third run")
+  else
+    run("hello world.py", { 'print("third run")' }, "third run")
+  end
+  api.nvim_chan_send(job, "echo still-interactive\r")
+  await("still-interactive")
   vim.fn.delete(dir, "rf")
 end
 
@@ -60,6 +110,7 @@ local function check()
   vim.cmd "SheetLimit 6"
   assert(#sheet.lookup("linux net") == 6)
   sheet.limit(3)
+  assert(vim.api.nvim_win_get_width(0) == 35, "expected 35-column Sheet")
   assert(vim.api.nvim_win_get_position(0)[2] > 0, "expected right sidebar")
   vim.cmd "SheetToggleFloat"
   assert(vim.api.nvim_win_get_config(0).relative == "editor", "expected Sheet float")
@@ -87,7 +138,8 @@ local function check()
   vim.cmd "setfiletype go"
   assert(vim.fn.maparg(" r", "n", false, true).callback, "Go run mapping missing")
   assert(not package.loaded["dap-go"], "opening Go loaded debugger")
-  if profile == "python" or profile == "full" then run_python() end
+  if profile == "python" or profile == "full" or profile == "go" then runner_test(profile) end
+  if profile == "desktop" and not require("weapon.platform").windows then runner_test("python") end
   assert(vim.v.errmsg == "", vim.v.errmsg)
 end
 local ok, err = pcall(check)
