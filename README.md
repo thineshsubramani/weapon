@@ -26,6 +26,16 @@ Keep the checkout where it is.
 - Update from this folder with `git pull --ff-only`. Run `:Lazy restore` if the plugin pins changed.
 - Undo with `nvim -l install.lua --undo`. This restores the config and leaves plugin data alone.
 
+## Sheet lookup
+
+[Sheet settings](nvim/lua/plugins/sheet.lua) live in one Lazy plugin spec. Remove any older hand-written Sheet entry from lua/plugins/init.lua to avoid duplicate mappings. No CLI is required.
+
+Use Alt+F for the right sidebar or Alt+M for the floating lookup. Enter `go for cond struct` or `rust borrow`. Esc returns to editing and keeps a dock open. Use `:SheetFocus` to resume typing and Alt+C in search to toggle syntax colors. Set `cards = false` for a transparent split. Float transparency uses `blend`.
+
+- Run `:SheetUpdate` for only the plugin and bundled data. Restart Neovim after Lazy finishes. This updates the local state lock and leaves the Git template alone.
+- For the version pinned by Weapon, pull Weapon, restart Neovim and run `:Lazy restore cheatsheet` after the lock template refreshes. Offline images need a rebuild.
+- To publish a new shared pin, change only the cheatsheet commit in nvim/lazy-lock.json and run the smoke checks.
+
 ## What I use
 
 | Keys | Action |

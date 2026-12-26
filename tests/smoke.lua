@@ -28,6 +28,22 @@ local function check()
     assert(vim.uv.fs_stat(spec.dir), "missing plugin: " .. name)
   end
   assert(plugins["nvim-dap-go"] and not package.loaded["dap-go"], "unexpected debugger state")
+  assert(plugins.cheatsheet and not package.loaded.sheet, "Sheet must load on demand")
+  assert(vim.fn.exists ":SheetUpdate" == 2, "missing Sheet updater")
+  for _, mode in ipairs { "n", "i" } do
+    for _, key in ipairs { "<M-f>", "<M-m>" } do
+      assert(vim.fn.maparg(key, mode) ~= "", "missing Sheet key " .. key)
+    end
+  end
+  local origin = vim.api.nvim_get_current_win()
+  vim.cmd "SheetToggleSidebar"
+  local sheet = require "sheet"
+  assert(#sheet.lookup("go for cond struct") == 3)
+  assert(vim.api.nvim_win_get_position(0)[2] > 0, "expected right sidebar")
+  vim.cmd "SheetToggleFloat"
+  assert(vim.api.nvim_win_get_config(0).relative == "editor", "expected Sheet float")
+  vim.cmd "SheetToggleFloat"
+  assert(vim.api.nvim_get_current_win() == origin, "Sheet lost source window")
   local profile = vim.env.WEAPON_TEST
   if profile == "desktop" or profile == "tablet" then dofile "tests/platform.lua" end
   if profile == "full" or profile == "go" then
