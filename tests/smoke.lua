@@ -38,6 +38,22 @@ local function check()
       assert(vim.fn.maparg(key, mode) ~= "", "missing Sheet key " .. key)
     end
   end
+  local function settle()
+    local done = false
+    vim.schedule(function() done = true end)
+    assert(vim.wait(2000, function() return done end, 5), "events did not drain")
+  end
+  local function windows()
+    local result = {}
+    for _, w in ipairs(vim.api.nvim_list_wins()) do
+      local buf = vim.api.nvim_win_get_buf(w)
+      table.insert(result, ("%s%d %s %s %s"):format(w == vim.api.nvim_get_current_win() and "*" or "",
+        w, vim.bo[buf].filetype, vim.api.nvim_win_get_config(w).relative, vim.api.nvim_buf_get_name(buf)))
+    end
+    return table.concat(result, " | ")
+  end
+  settle()
+  print("Before Sheet: " .. windows())
   local origin = vim.api.nvim_get_current_win()
   vim.cmd "SheetToggleSidebar"
   local sheet = require "sheet"
@@ -48,9 +64,8 @@ local function check()
   vim.cmd "SheetToggleFloat"
   -- Sheet defers window cleanup until after WinLeave and BufWipeout.
   -- Check focus after those events before starting the next independent scenario.
-  local drained = false
-  vim.schedule(function() drained = true end)
-  assert(vim.wait(2000, function() return drained end, 5), "Sheet events did not drain")
+  settle()
+  print("After Sheet: " .. windows())
   assert(vim.api.nvim_get_current_win() == origin, "Sheet lost source window")
   assert(#vim.api.nvim_list_wins() == 1, "Sheet left a window open")
   local profile = vim.env.WEAPON_TEST
