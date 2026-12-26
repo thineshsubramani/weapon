@@ -43,7 +43,7 @@ Set `max_cards` in the Sheet settings for the persistent page size. Use `:SheetL
 | Keys | Action |
 | --- | --- |
 | `Ctrl+q` | Jump between code and shell |
-| `Space r` | Run the current Go or Python file |
+| `Space r` | Run the current Go, Python, Bash or Rust file |
 | `Space fm` | Format |
 | `Space db` / `Space dc` | Breakpoint / continue |
 | `Space dgt` / `Space dgl` | Debug Go test / last test |
@@ -89,6 +89,24 @@ folders later. The installer only links Neovim.
 
 ## Interactive file runner
 
-Space r saves and runs the current Go or Python file in NvChad's horizontal Alt+h shell. The shell opens on demand, reappears when hidden, and remains interactive. Ctrl+q switches focus between code and this shell. The Termux arrow mappings are unchanged. Use Ctrl+q there to reach the shared terminal.
+Space r saves and runs the current Go, Python, Bash or Rust file in NvChad's horizontal Alt+h shell. The shell opens on demand, reappears when hidden, and remains interactive. Ctrl+q switches focus between code and this shell. The Termux arrow mappings are unchanged. Use Ctrl+q there to reach the shared terminal.
 
-Run from an idle prompt. On Linux the runner checks the foreground process group to avoid typing into an active program. Finish that job or interrupt it in the terminal before running again. On Bash and Zsh each command runs in the file's directory in a subshell. Older output scrolls into history and the new command starts at the top of the pane. Long output scrolls normally. The Sheet sidebar defaults to 35 columns.
+Run from an idle prompt. On Linux the runner checks the foreground process group to avoid typing into an active program. Finish that job or interrupt it in the terminal before running again. On Bash and Zsh each command runs in the file's directory (the package root for Cargo) in a subshell. Older output scrolls into history and the new command starts at the top of the pane. Long output scrolls normally. The Sheet sidebar defaults to 35 columns.
+
+
+### Space r routing
+
+| Current file | Command |
+| --- | --- |
+| test.go | go run test.go |
+| app.py | python3 app.py (Python fallback on Windows) |
+| build.sh or a Bash shebang | bash ./build.sh (no executable bit needed) |
+| src/main.rs | cargo run, with --bin for a multi-binary package |
+| src/bin/feed.rs | cargo run --bin feed |
+| src/bin/worker/main.rs | cargo run --bin worker |
+| examples/demo.rs | cargo run --example demo |
+| tests/api.rs | cargo test --test api |
+
+Install the relevant tools on PATH. Rust needs a Cargo project and uses asynchronous cargo metadata to resolve workspace members and custom target names. Shared modules use default-run, a sole binary or a picker. Library-only packages report that no binary exists. Bash is used for both sh and bash filetypes. Run only trusted projects. The offline image does not bundle Cargo.
+
+To add a simple interpreter, add an entry such as `lua = file_runner("lua")` in [runners.lua](nvim/lua/weapon/runners.lua) and restart. Keys are Neovim filetypes. For a project-aware runner, call `done(directory, argv)` or `done(nil, message)`. Pass unquoted arguments. FileType registration, saving, quoting and Alt+h terminal reuse are shared.

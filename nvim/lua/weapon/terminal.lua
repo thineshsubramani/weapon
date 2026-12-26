@@ -65,41 +65,44 @@ local function quote(s)
   return "'" .. s:gsub("'", "'\\''") .. "'"
 end
 
-local function command(path, runner, height)
-  local dir, file = fn.fnamemodify(path, ":h"), fn.fnamemodify(path, ":t")
-  if file:sub(1, 1) == "-" then file = "./" .. file end
+local function join(argv, escape)
+  local words = {}
+  for i, arg in ipairs(argv) do words[i] = escape(arg) end
+  return table.concat(words, " ")
+end
+
+local function command(dir, argv, height)
   local shell = fn.fnamemodify(vim.o.shell, ":t:r"):lower()
   if shell == "cmd" then
-    if path:find('[%%!^"]') then error "Use PowerShell for this filename" end
-    return ('pushd "%s" && (cls & echo %s "%s" & %s "%s" & popd)'):format(dir, runner, file, runner, file)
+    local function windows(arg)
+      if arg:find('[%%!^"]') then error "Use PowerShell for this filename" end
+      return '"' .. arg .. '"'
+    end
+    local cmd = join(argv, windows)
+    return ("pushd %s && (cls & echo %s & %s & popd)"):format(windows(dir), cmd, cmd)
   end
   if shell == "pwsh" or shell == "powershell" then
     local function ps(s) return "'" .. s:gsub("'", "''") .. "'" end
-    return ("Push-Location -LiteralPath %s -ErrorAction Stop; try { Clear-Host; Write-Host %s; %s %s } finally { Pop-Location }")
-      :format(ps(dir), ps(runner .. " " .. file), runner, ps(file))
+    return ("Push-Location -LiteralPath %s -ErrorAction Stop; try { Clear-Host; Write-Host %s; & %s } finally { Pop-Location }")
+      :format(ps(dir), ps(table.concat(argv, " ")), join(argv, ps))
   end
 
   -- Scroll old rows into history before homing the cursor. No clear/reset or buffer replacement.
-  local cmd = runner .. " " .. quote(file)
+  local cmd = join(argv, quote)
   local fmt = "\\033[999B" .. string.rep("\\n", height) .. "\\033[H%s\\n"
   local script = "cd " .. quote(dir) .. " && printf '" .. fmt .. "' " .. quote(cmd) .. " && " .. cmd
   if shell == "fish" then return "sh -c " .. quote(script) end
   return " (" .. script .. ")"
 end
 
-function M.run()
-  local path = api.nvim_buf_get_name(0)
-  local runner = "go run"
-  if vim.bo.filetype == "python" then
-    runner = host.windows and "python" or "python3"
-    if fn.executable(runner) == 0 then runner = runner == "python3" and "python" or "python3" end
-  elseif vim.bo.filetype ~= "go" then
-    return
-  end
-  if path == "" or path:find("%c") or fn.executable(runner:match("^%S+")) ~= 1 then
-    return vim.notify("Save a named file without control characters and check " .. runner .. " on PATH", vim.log.levels.WARN)
-  end
-  vim.cmd.update()
+local function warn(msg)
+  vim.notify(msg, vim.log.levels.WARN)
+end
+
+local function execute(dir, argv)
+  if not dir then return warn(argv) end
+  if dir:find("%c") or table.concat(argv):find("%c") then return warn("Invalid control character in runner") end
+  if fn.executable(argv[1]) ~= 1 then return warn("Missing executable on PATH: " .. argv[1]) end
   local editor = api.nvim_get_current_win()
   vim.t.weapon_editor, vim.t.weapon_insert = editor, false
   local ok, err = pcall(function()
@@ -109,11 +112,31 @@ function M.run()
       return
     end
     api.nvim_win_set_cursor(win, { api.nvim_buf_line_count(buf), 0 })
-    api.nvim_chan_send(job, command(path, runner, api.nvim_win_get_height(win)) .. "\r")
+    api.nvim_chan_send(job, command(dir, argv, api.nvim_win_get_height(win)) .. "\r")
   end)
   vim.cmd.stopinsert()
   if visible(editor) then api.nvim_set_current_win(editor) end
   if not ok then vim.notify(tostring(err), vim.log.levels.ERROR) end
+end
+
+-- Cargo and target selection are asynchronous. A later run supersedes
+-- any pending lookup, and switching files must never redirect its output.
+local generation = 0
+function M.run()
+  local runner = require("weapon.runners")[vim.bo.filetype]
+  if not runner then return end
+  local buf, editor = api.nvim_get_current_buf(), api.nvim_get_current_win()
+  local path = api.nvim_buf_get_name(buf)
+  if path == "" or path:find("%c") then return warn("Save a named file before running") end
+  vim.cmd.update()
+  generation = generation + 1
+  local id = generation
+  runner(path, function(dir, argv)
+    if id ~= generation then return end
+    if editor ~= api.nvim_get_current_win() or buf ~= api.nvim_get_current_buf()
+      or api.nvim_buf_get_name(buf) ~= path then return end
+    execute(dir, argv)
+  end)
 end
 
 return M

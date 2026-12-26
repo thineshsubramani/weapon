@@ -36,6 +36,7 @@ local function runner_test(profile)
     local file = dir .. "/" .. name
     vim.fn.writefile(source, file)
     vim.cmd.edit(vim.fn.fnameescape(file))
+    assert(vim.fn.maparg(" r", "n", false, true).callback, "missing runner mapping for " .. name)
     runner.run()
     assert(api.nvim_get_current_win() == editor, "runner took focus")
     buf = buf or shell()
@@ -43,6 +44,9 @@ local function runner_test(profile)
     job = job or vim.b[buf].terminal_job_id
     assert(job == vim.b[buf].terminal_job_id, "runner replaced interactive shell")
     await(expected)
+    -- Wait for the shell to regain the foreground after Cargo forwards program output.
+    api.nvim_chan_send(job, "echo ready-" .. expected:gsub(" ", "-") .. "\r")
+    await("ready-" .. expected:gsub(" ", "-"))
   end
   local python = profile == "python"
   if python then
@@ -68,6 +72,50 @@ local function runner_test(profile)
   end
   api.nvim_chan_send(job, "echo still-interactive\r")
   await("still-interactive")
+  run("run me.sh", { "#!/usr/bin/env bash", '[[ -f "./run me.sh" ]] && echo bash-run-ok' }, "bash-run-ok")
+  if profile == "python" and vim.env.WEAPON_TEST == "desktop" then
+    assert(vim.fn.executable("cargo") == 1, "CI needs Cargo")
+    local function write(name, lines)
+      vim.fn.writefile(lines, dir .. "/" .. name)
+    end
+    vim.fn.mkdir(dir .. "/app/src/bin/worker", "p")
+    vim.fn.mkdir(dir .. "/app/examples", "p")
+    write("Cargo.toml", { "[workspace]", 'members = ["app"]', 'resolver = "2"' })
+    write("app/Cargo.toml", { "[package]", 'name = "demo-app"', 'version = "0.1.0"', 'edition = "2021"' })
+    local function rust(file, marker, command)
+      run("app/" .. file, { 'fn main() { println!("' .. marker .. '"); }' }, marker)
+      assert(vim.tbl_contains(lines(), command), "missing " .. command)
+    end
+    rust("src/main.rs", "default-ok", "cargo run")
+    rust("src/bin/feed.rs", "feed-ok", "cargo run --bin feed")
+    rust("src/bin/worker/main.rs", "worker-ok", "cargo run --bin worker")
+    rust("src/main.rs", "main-ok", "cargo run --bin demo-app")
+    rust("examples/demo.rs", "example-ok", "cargo run --example demo")
+    write("app/Cargo.toml", {
+      "[package]", 'name = "demo-app"', 'version = "0.1.0"', 'edition = "2021"',
+      'default-run = "feed"', "[[bin]]", 'name = "custom"', 'path = "src/tool.rs"',
+    })
+    rust("src/tool.rs", "custom-ok", "cargo run --bin custom")
+    local function expect(file, wanted)
+      local result
+      require("weapon.cargo").resolve(dir .. "/app/" .. file, function(cwd, args)
+        result = cwd and table.concat(args, " ") or args
+      end)
+      assert(vim.wait(10000, function() return result ~= nil end), "unresolved " .. file)
+      assert(result == wanted, tostring(result) .. " expected " .. wanted)
+    end
+    write("app/src/util.rs", { "" })
+    write("app/src/bin/worker/helper.rs", { "" })
+    expect("src/util.rs", "cargo run --bin feed")
+    expect("src/bin/worker/helper.rs", "cargo run --bin worker")
+    write("app/Cargo.toml", { "[package]", 'name = "demo-app"', 'version = "0.1.0"', 'edition = "2021"' })
+    local select = vim.ui.select
+    vim.ui.select = function(items, _, callback)
+      for _, t in ipairs(items) do if t.name == "worker" then return callback(t) end end
+    end
+    expect("src/util.rs", "cargo run --bin worker")
+    vim.ui.select = select
+  end
   vim.fn.delete(dir, "rf")
 end
 

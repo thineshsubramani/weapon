@@ -19,7 +19,7 @@ end
 
 vim.api.nvim_create_autocmd("FileType", {
   group = vim.api.nvim_create_augroup("WeaponRun", { clear = true }),
-  pattern = { "go", "python" },
+  pattern = vim.tbl_keys(require "weapon.runners"),
   callback = function(ev)
     map("n", "<leader>r", function()
       require("weapon.terminal").run()
