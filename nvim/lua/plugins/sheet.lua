@@ -27,7 +27,7 @@ return {
       cards = true,
       max_cards = 3,
       color = true,
-      theme = "sage",
+      theme = "glacier",
       blend = 16,
     },
   },
