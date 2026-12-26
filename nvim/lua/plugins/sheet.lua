@@ -5,7 +5,7 @@ return {
     main = "sheet",
     cmd = {
       "Sheet", "SheetFloat", "SheetRight", "SheetLeft", "SheetFocus",
-      "SheetToggleFloat", "SheetToggleSidebar", "SheetColor",
+      "SheetToggleFloat", "SheetToggleSidebar", "SheetColor", "SheetLimit",
     },
     keys = {
       { "<M-f>", "<cmd>SheetToggleSidebar<cr>", mode = { "n", "i" }, desc = "Sheet sidebar" },
@@ -25,6 +25,7 @@ return {
       side = "right",
       width = 48,
       cards = true,
+      max_cards = 3,
       color = true,
       blend = 16,
     },

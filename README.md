@@ -32,6 +32,8 @@ Keep the checkout where it is.
 
 Use Alt+F for the right sidebar or Alt+M for the floating lookup. Enter `go for cond struct` or `rust borrow`. Esc returns to editing and keeps a dock open. Use `:SheetFocus` to resume typing and Alt+C in search to toggle syntax colors. Set `cards = false` for a transparent split. Float transparency uses `blend`.
 
+Set `max_cards` in the Sheet settings for the persistent page size. Use `:SheetLimit 5` for the current session. Ctrl+Right and Ctrl+Left page through results in the prompt. Try `linux net`, `linux proc`, `linux sys`, or `linux io iostat`.
+
 - Run `:SheetUpdate` for only the plugin and bundled data. Restart Neovim after Lazy finishes. This updates the local state lock and leaves the Git template alone.
 - For the version pinned by Weapon, pull Weapon, restart Neovim and run `:Lazy restore cheatsheet` after the lock template refreshes. Offline images need a rebuild.
 - To publish a new shared pin, change only the cheatsheet commit in nvim/lazy-lock.json and run the smoke checks.

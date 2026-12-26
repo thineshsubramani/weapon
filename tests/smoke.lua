@@ -56,6 +56,10 @@ local function check()
   vim.cmd "SheetToggleSidebar"
   local sheet = require "sheet"
   assert(#sheet.lookup("go for cond struct") == 3)
+  assert(sheet.limit() == 3 and #sheet.lookup("linux net") == 3)
+  vim.cmd "SheetLimit 6"
+  assert(#sheet.lookup("linux net") == 6)
+  sheet.limit(3)
   assert(vim.api.nvim_win_get_position(0)[2] > 0, "expected right sidebar")
   vim.cmd "SheetToggleFloat"
   assert(vim.api.nvim_win_get_config(0).relative == "editor", "expected Sheet float")
