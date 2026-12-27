@@ -160,6 +160,14 @@ local function check()
   assert(require("chadrc").base46.theme == "ayu_dark")
   assert(vim.fn.maparg("<C-q>", "n", false, true).callback, "missing terminal switch")
   local plugins = require("lazy.core.config").plugins
+  if vim.g.weapon_beta then
+    local pins = vim.json.decode(table.concat(vim.fn.readfile(vim.fn.stdpath("config") .. "/lazy-lock.json"), "\n"))
+    for name, pin in pairs(pins) do
+      local dir = vim.g.weapon_data .. "/lazy/" .. name
+      local rev = vim.system({ "git", "-C", dir, "rev-parse", "HEAD" }, { text = true }):wait()
+      assert(rev.code == 0 and vim.trim(rev.stdout) == pin.commit, "beta pin mismatch: " .. name)
+    end
+  end
   assert(plugins["cmp-path"] and not plugins["cmp-async-path"], "unexpected path source")
   for name, spec in pairs(plugins) do
     assert(vim.uv.fs_stat(spec.dir), "missing plugin: " .. name)

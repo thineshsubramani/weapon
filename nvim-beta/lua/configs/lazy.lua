@@ -4,7 +4,7 @@ local template = fn.stdpath "config" .. "/lazy-lock.json"
 local state = fn.stdpath "state" .. "/weapon-beta"
 local lock = state .. "/lazy-lock.json"
 local marker = state .. "/source.sha256"
-local digest = fn.sha256(table.concat(fn.readfile(template), "\n"))
+local digest = fn.sha256("bootstrap-v2\n" .. table.concat(fn.readfile(template), "\n"))
 if not uv.fs_stat(lock) or not uv.fs_stat(marker) or fn.readfile(marker)[1] ~= digest then
   fn.mkdir(state, "p")
   assert(uv.fs_copyfile(template, lock))
