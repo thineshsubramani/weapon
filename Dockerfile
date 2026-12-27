@@ -18,13 +18,14 @@ RUN set -eu; arch="$(dpkg --print-architecture)"; case "$arch" in \
     tar -xzf /tmp/nvim.tgz --strip-components=1 -C /usr/local; rm /tmp/nvim.tgz
 
 ENV XDG_CONFIG_HOME=/opt/weapon HOME=/tmp/weapon SHELL=/bin/bash GIT_TERMINAL_PROMPT=0
-COPY nvim/ /opt/weapon/nvim/
+ARG NVIM_CONFIG=nvim
+COPY ${NVIM_CONFIG}/ /opt/weapon/nvim/
 COPY tests/smoke.lua /opt/weapon/smoke.lua
 COPY scripts/container.sh /usr/local/bin/weapon
 # First boot resolves the checked-in pins. Keep both plugins and compiled highlights.
 RUN chmod 755 /usr/local/bin/weapon && nvim --headless -n -i NONE '+lua dofile("/opt/weapon/smoke.lua")' '+qa!' \
     && mv "$HOME/.local/share/nvim" /opt/weapon/seed \
-    && find /opt/weapon/seed/lazy -name .git -type d -prune -exec rm -rf '{}' + \
+    && find /opt/weapon/seed -name .git -type d -prune -exec rm -rf '{}' + \
     && rm -rf "$HOME"
 
 # Small offline editor. No compiler, plugin history or package downloader.

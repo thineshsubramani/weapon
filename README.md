@@ -68,6 +68,8 @@ make edit PROFILE=zsh PROJECT=../my-api FILE=main.go
 make shell PROFILE=zsh
 ```
 
+Add `BETA=1` to each command to test `nvim-beta/` with any profile. For example, `make build smoke PROFILE=go BETA=1` then `make shell PROFILE=go BETA=1` uses `weapon:go-beta`. Omit the flag for `weapon:go`. Both use the same Neovim binary. Docker leaves host links alone.
+
 Start in Bash or Zsh and run `nvim` when ready. Only `make edit` opens the editor directly. Mount a writable project to keep changes after exit. Without a mount, `/workspace` is temporary.
 
 ```sh

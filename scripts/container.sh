@@ -5,11 +5,18 @@ umask 077
 data="$HOME/.local/share/nvim"
 # NvChad UI v3 opens its news window on every fresh HOME and takes editor focus.
 mkdir -p "$data/nvnotify1"
+seed=/opt/weapon/seed
+# Beta stores its plugins and compiled highlights in a separate subdirectory.
+if [ -d "$seed/weapon-beta" ]; then
+  seed="$seed/weapon-beta"
+  data="$data/weapon-beta"
+  mkdir -p "$data"
+fi
 if [ ! -e "$data/lazy" ]; then
-  ln -s /opt/weapon/seed/lazy "$data/lazy"
+  ln -s "$seed/lazy" "$data/lazy"
 fi
 if [ ! -d "$data/base46" ]; then
-  cp -R /opt/weapon/seed/base46 "$data/"
+  cp -R "$seed/base46" "$data/"
 fi
 link_config() {
   if [ ! -e "$HOME/$2" ] && [ ! -L "$HOME/$2" ]; then

@@ -2,6 +2,8 @@
 !Dockerfile
 !nvim/
 !nvim/**
+!nvim-beta/
+!nvim-beta/**
 !scripts/
 !scripts/container.sh
 !tests/

@@ -160,7 +160,12 @@ local function check()
   assert(require("chadrc").base46.theme == "ayu_dark")
   assert(vim.fn.maparg("<C-q>", "n", false, true).callback, "missing terminal switch")
   local plugins = require("lazy.core.config").plugins
-  if vim.g.weapon_beta then
+  if vim.env.WEAPON_EXPECT_BETA then
+    assert((vim.g.weapon_beta == true) == (vim.env.WEAPON_EXPECT_BETA == "1"), "wrong Docker profile")
+    assert(not vim.uv.fs_stat(plugins.cheatsheet.dir .. "/.git"), "plugin history leaked into image")
+  end
+  -- Verify pins in the seed stage before stripping Git metadata for offline use.
+  if vim.g.weapon_beta and vim.env.WEAPON_OFFLINE ~= "1" then
     local pins = vim.json.decode(table.concat(vim.fn.readfile(vim.fn.stdpath("config") .. "/lazy-lock.json"), "\n"))
     for name, pin in pairs(pins) do
       local dir = vim.g.weapon_data .. "/lazy/" .. name
