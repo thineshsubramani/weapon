@@ -8,7 +8,8 @@ local function check(value, msg)
   return value
 end
 check(fn.has "nvim-0.12" == 1, "Neovim 0.12+ required")
-check(not arg[1] or (arg[1] == "--undo" and not arg[2]), "usage: nvim -l install.lua [--undo]")
+check(not arg[2] and (not arg[1] or arg[1] == "--undo" or arg[1] == "--status" or arg[1] == "--dry-run"),
+  "usage: nvim -l install.lua [--undo|--status|--dry-run]")
 local root = fn.fnamemodify(arg[0], ":p:h")
 local src = check(uv.fs_realpath(root .. "/nvim"), "missing nvim directory")
 local dst = fn.stdpath "config"
@@ -22,6 +23,10 @@ local function same(a, b)
 end
 local current = uv.fs_lstat(dst)
 local linked = current and current.type == "link" and same(src, dst)
+if arg[1] == "--status" then
+  print(linked and "linked" or "unmanaged")
+  return
+end
 -- A checkout nested in the directory being replaced would move with its backup.
 local parent = root
 while parent ~= "" do
@@ -47,6 +52,11 @@ check(fn.executable "git" == 1, "install Git first")
 if linked then print("Already linked: " .. dst) return end
 check(not uv.fs_lstat(backup), "backup already exists at " .. backup)
 check(not same(src, dst), "the config is already the source directory")
+if arg[1] == "--dry-run" then
+  if current then print("Would back up " .. dst .. " to " .. backup) end
+  print("Would link " .. dst .. " -> " .. src)
+  return
+end
 fn.mkdir(fn.fnamemodify(dst, ":h"), "p")
 -- Verify the new link before moving any existing configuration.
 local temp = dst .. ".weapon-" .. fn.getpid()

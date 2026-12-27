@@ -1,0 +1,31 @@
+# Reference inventory for manual installs and future Ansible use.
+# reported_version records the owner's machine, not a required pin.
+schema_version: 1
+modules:
+  nvim:
+    required: [neovim, git, ripgrep]
+    optional: [fd, sheet, go, rust, python, bash]
+  bash:
+    required: [bash]
+    optional: [neovim, sheet]
+  zsh:
+    required: [zsh]
+    optional: [oh-my-zsh, git, zsh-autosuggestions, zsh-syntax-highlighting, neovim, sheet]
+tools:
+  neovim:
+    executable: nvim
+    minimum_version: "0.12.0"
+    reported_version: "0.13.0-dev-2081+g5a53f3bb9e"
+    container_version: "0.12.3"
+  git: {executable: git, reported_version: "2.43.0"}
+  zsh: {executable: zsh, reported_version: "5.9", platform: x86_64-ubuntu-linux-gnu}
+  bash: {executable: bash}
+  ripgrep: {executable: rg}
+  fd: {executable: fd, alternatives: [fdfind]}
+  sheet: {executable: sheet, repository: thineshsubramani/sheet-cli}
+  go: {executable: go}
+  rust: {executable: cargo}
+  python: {executable: python3, alternatives: [python]}
+  oh-my-zsh: {repository: ohmyzsh/ohmyzsh, path: "~/.oh-my-zsh"}
+  zsh-autosuggestions: {repository: zsh-users/zsh-autosuggestions}
+  zsh-syntax-highlighting: {repository: zsh-users/zsh-syntax-highlighting}

@@ -1,8 +1,9 @@
 # syntax=docker/dockerfile:1
-FROM debian:trixie-slim AS base
+ARG PROFILE=base
+FROM debian:trixie-slim AS seed
 ARG TARGETARCH
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      ca-certificates curl git ripgrep fd-find unzip zsh \
+      ca-certificates curl git ripgrep fd-find unzip \
     && rm -rf /var/lib/apt/lists/* \
     && ln -s /usr/bin/fdfind /usr/local/bin/fd
 
@@ -23,24 +24,57 @@ COPY --chmod=755 scripts/container.sh /usr/local/bin/weapon
 # First boot resolves the checked-in pins. Keep both plugins and compiled highlights.
 RUN nvim --headless -n -i NONE '+lua dofile("/opt/weapon/smoke.lua")' '+qa!' \
     && mv "$HOME/.local/share/nvim" /opt/weapon/seed \
+    && find /opt/weapon/seed/lazy -name .git -type d -prune -exec rm -rf '{}' + \
     && rm -rf "$HOME"
 
-ENV WEAPON_OFFLINE=1
+# Only this optional stage downloads Oh My Zsh and its two external plugins.
+FROM seed AS zsh-seed
+RUN set -eu; \
+    fetch() { git init -q "$3"; git -C "$3" fetch -q --depth=1 "https://github.com/$1.git" "$2"; \
+      git -C "$3" checkout -q --detach "$2"; rm -rf "$3/.git"; }; \
+    fetch ohmyzsh/ohmyzsh 85eb471f60886ff4344dc7ede65b247640ccb287 /omz; \
+    fetch zsh-users/zsh-autosuggestions 85919cd1ffa7d2d5412f6d3fe437ebdbeeec4fc5 /omz/custom/plugins/zsh-autosuggestions; \
+    fetch zsh-users/zsh-syntax-highlighting 018091c7374aaa1ff5dd352e9c180fbe3dcdab28 /omz/custom/plugins/zsh-syntax-highlighting
+
+# Small offline editor. No compiler, plugin history or package downloader.
+FROM debian:trixie-slim AS base
+RUN apt-get update && apt-get install -y --no-install-recommends ripgrep fd-find libstdc++6 \
+    && rm -rf /var/lib/apt/lists/* && ln -s /usr/bin/fdfind /usr/bin/fd
+COPY --from=seed /usr/local/ /usr/local/
+COPY --from=seed /opt/weapon/ /opt/weapon/
+COPY .bashrc /opt/weapon/.bashrc
+COPY shell/ /opt/weapon/shell/
+ENV XDG_CONFIG_HOME=/opt/weapon HOME=/tmp/weapon SHELL=/bin/bash WEAPON_OFFLINE=1
 WORKDIR /workspace
 USER 1000:1000
 ENTRYPOINT ["/usr/local/bin/weapon"]
+
+FROM base AS tools
+USER root
+RUN apt-get update && apt-get install -y --no-install-recommends git ca-certificates curl unzip \
+    && rm -rf /var/lib/apt/lists/*
+USER 1000:1000
+
+FROM tools AS zsh
+USER root
+RUN apt-get update && apt-get install -y --no-install-recommends zsh \
+    && rm -rf /var/lib/apt/lists/*
+COPY --from=zsh-seed /omz/ /opt/weapon/omz/
+COPY .zshrc /opt/weapon/.zshrc
+ENV SHELL=/bin/zsh ZSH_CACHE_DIR=/tmp/weapon/.cache/oh-my-zsh
+USER 1000:1000
 
 FROM golang:1.26.6-trixie AS gobuild
 RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
     go install golang.org/x/tools/gopls@v0.22.0 \
     && go install github.com/go-delve/delve/cmd/dlv@v1.26.0
 
-FROM base AS go
+FROM tools AS go
 COPY --from=gobuild /usr/local/go /usr/local/go
 COPY --from=gobuild /go/bin/ /usr/local/bin/
 ENV PATH="/usr/local/go/bin:${PATH}"
 
-FROM base AS python
+FROM tools AS python
 USER root
 RUN apt-get update && apt-get install -y --no-install-recommends python3 python3-venv python3-pylsp \
     && rm -rf /var/lib/apt/lists/*
@@ -55,3 +89,6 @@ COPY --from=gobuild /usr/local/go /usr/local/go
 COPY --from=gobuild /go/bin/ /usr/local/bin/
 ENV PATH="/usr/local/go/bin:${PATH}"
 USER 1000:1000
+
+# Plain docker build defaults to the editor, not the full toolchain.
+FROM ${PROFILE} AS weapon

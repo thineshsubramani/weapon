@@ -6,3 +6,7 @@
 !scripts/container.sh
 !tests/
 !tests/smoke.lua
+!.bashrc
+!.zshrc
+!shell/
+!shell/aliases.sh

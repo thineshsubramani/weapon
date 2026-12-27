@@ -35,6 +35,21 @@ jobs:
             tar -xzf editor.tgz
             echo "$PWD/nvim-linux-x86_64/bin" >> "$GITHUB_PATH"
           fi
+      - name: Test shell links and rollback
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y zsh
+          bash tests/install.sh
+          ./install.sh nvim
+          ./install.sh --status nvim
+          ./install.sh --rollback nvim
+      - name: Test Windows junction wrapper
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          ./install.ps1 nvim
+          ./install.ps1 -Rollback nvim
       - name: Link, bootstrap, check the desktop and Termux settings, then undo
         run: |
           set -eu
@@ -50,4 +65,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: make build smoke
+      - run: make build smoke PROFILE=base
+      - run: make build smoke PROFILE=zsh
+      - run: make build smoke PROFILE=full
+      - run: docker image ls weapon

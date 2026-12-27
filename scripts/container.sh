@@ -11,8 +11,19 @@ fi
 if [ ! -d "$data/base46" ]; then
   cp -R /opt/weapon/seed/base46 "$data/"
 fi
+link_config() {
+  if [ ! -e "$HOME/$2" ] && [ ! -L "$HOME/$2" ]; then
+    ln -s "/opt/weapon/$1" "$HOME/$2"
+  fi
+}
+link_config .bashrc .bashrc
+if [ -f /opt/weapon/.zshrc ]; then
+  mkdir -p "$ZSH_CACHE_DIR"
+  link_config omz .oh-my-zsh
+  link_config .zshrc .zshrc
+fi
 if [ "${1:-}" = --shell ]; then
   shift
-  exec zsh -f "$@"
+  exec "$SHELL" "$@"
 fi
 exec nvim "$@"
