@@ -65,6 +65,15 @@ local function runner_test(profile)
     run("test.go", { "package main", 'func main() { println("first run") }' }, "first run")
     assert(vim.tbl_contains(lines(), "go run test.go"), "missing Go command")
   end
+  local shell_win = vim.fn.bufwinid(buf)
+  api.nvim_win_set_height(shell_win, 5)
+  local height = api.nvim_win_get_height(shell_win)
+  for _, cmd in ipairs { "SheetToggleSidebar", "SheetToggleSidebar", "SheetToggleSidebar", "SheetToggleFloat", "SheetToggleFloat" } do
+    vim.cmd(cmd)
+    assert(api.nvim_win_get_height(shell_win) == height, cmd .. " resized the shell")
+    assert(api.nvim_win_get_buf(shell_win) == buf and vim.b[buf].terminal_job_id == job, "Sheet replaced shell")
+  end
+  assert(api.nvim_get_current_win() == editor, "Sheet lost runner focus")
   local function round_trip(key)
     press(key)
     assert(api.nvim_get_current_buf() == buf, "jump opened another terminal: " .. key)
