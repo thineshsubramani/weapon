@@ -25,13 +25,13 @@ Windows 11 (Neovim only) — `.\install.ps1 nvim` links a directory junction. Un
 
 ## Terminal icons
 
-Run once where the terminal is displayed. Requires Git and curl.
+Fonts are opt-in. Run `./install.sh fonts` or `./install.sh all fonts` on the terminal device with Git and curl. `all` alone skips fonts.
 
-- Fedora / Ubuntu — `./scripts/font.sh linux`, then select **JetBrainsMonoNL Nerd Font Mono** in your terminal profile.
-- Termux — `./scripts/font.sh termux` in Termux itself. It backs up your font and reloads settings.
+- Fedora / Ubuntu — select **JetBrainsMonoNL Nerd Font Mono** in your terminal profile.
+- Termux — run in Termux itself. Weapon backs up your font and reloads settings.
 - UserLAnd / SSH / Docker — use the client’s font. If it cannot load fonts, try `WEAPON_TEXT_ICONS=1 nvim` for text labels on common file types.
 
-Append `--undo` to either font command to restore the previous file. Normal installs leave fonts alone.
+Check with `./install.sh --status fonts`. Restore with `./install.sh --rollback fonts`.
 
 ## Customizing Command
 

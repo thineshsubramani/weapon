@@ -15,6 +15,20 @@ exists() { [[ -e $1 || -L $1 ]]; }
 matches() { [[ -f $1 && ! -L $1 ]] && [[ $(git hash-object --no-filters -- "$1") == "$blob" ]]; }
 fail() { echo "$*" >&2; exit 1; }
 case ${2:-} in
+  --status)
+    if [[ -f $state && ! -L $state ]] && matches "$file"; then
+      case $(cat "$state") in
+        original) if exists "$backup"; then echo installed; else echo conflict; fi ;;
+        empty) if exists "$backup"; then echo conflict; else echo installed; fi ;;
+        *) echo conflict ;;
+      esac
+    elif exists "$state" || exists "$backup" || [[ -d $file ]]; then echo conflict
+    else echo unmanaged; fi
+    exit 0 ;;
+  --dry-run)
+    echo "Install JetBrainsMonoNL Nerd Font Mono -> $file"
+    if exists "$file"; then echo "Backup $backup"; fi
+    exit 0 ;;
   --undo)
     [[ -f $state && ! -L $state ]] || fail "No Weapon font installation."
     if exists "$file"; then matches "$file" || fail "Font changed. Leaving it untouched."; fi

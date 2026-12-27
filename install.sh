@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
-# Only link user configuration. Never install packages or change the login shell.
+# Link user configuration and optionally install a user font. Never install packages or change the login shell.
 set -eu
 umask 077
 root=$(cd -P -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 modules=(bash zsh nvim)
 usage() {
-  echo "Usage: ./install.sh [--dry-run|--status|--rollback] all|bash|zsh|nvim ... [--exclude bash,zsh]"
+  echo "Usage: ./install.sh [--dry-run|--status|--rollback] all|bash|zsh|nvim|fonts ... [--exclude bash,zsh]"
+  echo "Optional: ./install.sh fonts or ./install.sh all fonts (all alone skips fonts)"
 }
-known() { [[ " ${modules[*]} " == *" $1 "* && $1 != *' '* ]]; }
+known() { [[ " ${modules[*]} fonts " == *" $1 "* && $1 != *' '* ]]; }
 die() { echo "weapon: $*" >&2; exit 1; }
 exists() { [[ -e $1 || -L $1 ]]; }
 mode=install
@@ -23,12 +24,13 @@ while (($#)); do
       shift
       IFS=, read -ra skip <<< "${1:?missing exclusions}"
       for m in "${skip[@]}"; do known "$m" || die "unknown module $m"; exclude+="$m,"; done ;;
+    font) selected+=(fonts) ;;
     all) selected+=("${modules[@]}") ;;
     *) known "$1" || die "unknown module $1"; selected+=("$1") ;;
   esac
   shift
 done
-if [[ $mode == status && ${#selected[@]} == 0 ]]; then selected=("${modules[@]}"); fi
+if [[ $mode == status && ${#selected[@]} == 0 ]]; then selected=("${modules[@]}" fonts); fi
 if (( ! ${#selected[@]} )); then usage; exit 0; fi
 
 # The state records whether this link originally replaced anything, including
@@ -76,11 +78,34 @@ link_shell() {
   fi
 }
 editor() { nvim -l "$root/install.lua" "$@"; }
+font_module() {
+  local platform=linux
+  if [[ -n ${TERMUX_VERSION:-} || -n ${TERMUX_APP__APP_VERSION_NAME:-} || ${PREFIX:-} == */com.termux/files/usr ]]; then
+    platform=termux
+  fi
+  bash "$root/scripts/font.sh" "$platform" "$@"
+}
 pending=()
+font_pending=no
 seen=,
 for m in "${selected[@]}"; do
   [[ $exclude != *",$m,"* && $seen != *",$m,"* ]] || continue
   seen+="$m,"
+  if [[ $m == fonts ]]; then
+    status=$(font_module --status)
+    echo "fonts: $status"
+    [[ $mode != status ]] || continue
+    if [[ $mode == rollback ]]; then
+      [[ $status != unmanaged ]] || continue
+      [[ $status == installed ]] || die "check font or backup"
+    else
+      [[ $status != installed ]] || continue
+      [[ $status == unmanaged ]] || die "check font or backup"
+      font_module --dry-run
+    fi
+    font_pending=yes
+    continue
+  fi
   if [[ $m == nvim ]]; then
     if ! command -v nvim >/dev/null; then
       if [[ $mode == status ]]; then echo 'nvim: unavailable'; continue; fi
@@ -110,7 +135,9 @@ for m in "${selected[@]}"; do
   pending+=("$m")
 done
 [[ $mode != dry-run && $mode != status ]] || exit 0
+if [[ $font_pending == yes ]]; then pending+=(fonts); fi
 undo() {
+  if [[ $1 == fonts ]]; then font_module --undo; return; fi
   if [[ $1 == nvim ]]; then editor --undo; else restore_shell "$1"; fi
 }
 done_modules=()
@@ -120,15 +147,16 @@ for m in "${pending[@]}"; do
     echo "Restored $m"
     continue
   fi
-  if [[ $m == nvim ]]; then action=editor; args=()
+  if [[ $m == fonts ]]; then action=font_module; args=()
+  elif [[ $m == nvim ]]; then action=editor; args=()
   else action=link_shell; args=("$m"); fi
   if "$action" "${args[@]}"; then
     done_modules+=("$m")
-    echo "Linked $m"
+    echo "Installed $m"
   else
     for previous in "${done_modules[@]}"; do
       undo "$previous" || echo "Check $previous backup" >&2
     done
-    die "failed to link $m"
+    die "failed to install $m"
   fi
 done

@@ -195,6 +195,14 @@ local function check()
   sheet.limit(3)
   assert(vim.api.nvim_win_get_width(0) == 35, "expected 35-column Sheet")
   assert(vim.api.nvim_win_get_position(0)[2] > 0, "expected right sidebar")
+  for _, cmd in ipairs({ "SheetLeft", "SheetRight" }) do
+    vim.cmd(cmd)
+    for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+      if vim.bo[vim.api.nvim_win_get_buf(win)].filetype == "sheet" then
+        assert(vim.api.nvim_win_get_width(win) == 35, cmd .. " ignored width")
+      end
+    end
+  end
   vim.cmd "SheetToggleFloat"
   assert(vim.api.nvim_win_get_config(0).relative == "editor", "expected Sheet float")
   vim.cmd "SheetToggleFloat"
