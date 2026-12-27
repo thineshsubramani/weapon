@@ -1,16 +1,12 @@
-# Good Weapons
+# Weapon · Mark 45
 
-My Neovim setup. Same keys on my desktop, tablet and servers.
+My Neovim armor. Same keys on my desktop, Android tablet and servers.
 
-## New machine
+## Clean install
 
-Get Git, [Neovim 0.12+](https://github.com/neovim/neovim/releases) and ripgrep.
-On Windows, use PowerShell. On Android, clone inside Termux home.
+Install Git, [Neovim 0.12+](https://github.com/neovim/neovim/releases) and ripgrep. On Termux, run `pkg install git neovim ripgrep` first.
 
-```sh
-# Termux only
-pkg install git neovim ripgrep
-```
+Start in your home directory on Linux, macOS, Windows PowerShell or Termux. Keep the checkout there.
 
 ```sh
 git clone https://github.com/thineshsubramani/weapon.git
@@ -19,44 +15,56 @@ nvim -l install.lua
 nvim
 ```
 
-First launch needs internet. The installer backs up your config as `nvim.before-weapon`
-and links [nvim/](nvim/) to the right place. Windows uses a directory junction.
-Keep the checkout where it is.
+The installer backs up your existing config to `nvim.before-weapon` and links [nvim/](nvim/) into place. First launch downloads the plugins. Install the runtimes you use on your PATH.
 
-- Update from this folder with `git pull --ff-only`. Run `:Lazy restore` if the plugin pins changed.
-- Undo with `nvim -l install.lua --undo`. This restores the config and leaves plugin data alone.
+## My daily keys
 
-## Sheet lookup
-
-[Sheet settings](nvim/lua/plugins/sheet.lua) live in one Lazy plugin spec. Remove any older hand-written Sheet entry from lua/plugins/init.lua to avoid duplicate mappings. No CLI is required.
-
-Use Alt+F for the right sidebar or Alt+M for the floating lookup. Enter `go for cond struct` or `rust borrow`. Esc returns to editing and keeps a dock open. Use `:SheetFocus` to resume typing and Alt+C in search to toggle syntax colors. Set `cards = false` for a transparent split. Float transparency uses `blend`.
-
-Set `max_cards` in the Sheet settings for the persistent page size. Use `:SheetLimit 5` for the current session. Ctrl+Right and Ctrl+Left page through results in the prompt. Try `linux net`, `linux proc`, `linux sys`, or `linux io iostat`.
-
-- Run `:SheetUpdate` for only the plugin and bundled data. Restart Neovim after Lazy finishes. This updates the local state lock and leaves the Git template alone.
-- For the version pinned by Weapon, pull Weapon, restart Neovim and run `:Lazy restore cheatsheet` after the lock template refreshes. Offline images need a rebuild.
-- To publish a new shared pin, change only the cheatsheet commit in nvim/lazy-lock.json and run the smoke checks.
-
-## What I use
-
-| Keys | Action |
+| Keys | What I use them for |
 | --- | --- |
-| `Ctrl+q` | Jump between code and shell |
-| `Space r` | Run the current Go, Python, Bash or Rust file |
-| `Space fm` | Format |
-| `Space db` / `Space dc` | Breakpoint / continue |
-| `Space dgt` / `Space dgl` | Debug Go test / last test |
+| `Space r` | Save and run Go, Rust, Python or Bash in the same interactive shell |
+| `Alt+h` / `Ctrl+q` | Toggle the horizontal terminal / jump between shell and code |
+| `Space fm` | Format the file |
+| `Space db` / `Space dc` | Toggle a breakpoint / start or continue debugging |
+| `Space dgt` / `Space dgl` | Debug the current Go test / rerun the last one |
+| `Alt+f` / `Alt+m` | Toggle Sheet in the sidebar / float |
 | `jk` | Leave Insert on desktop |
-| `Alt+h/j/k/l` | Arrows in Neovim on Termux. Use Esc to leave Insert |
 
-Install the runtime you need. For Go, add `gopls` and `dlv`. Use `:MasonInstall gopls delve`
-on desktop or `pkg install golang gopls delve` in Termux. Restart Neovim after adding tools.
-[Language servers](nvim/lua/configs/lspconfig.lua) start when the binary is available.
+On Termux, `Alt+h/j/k/l` are arrows. Use `Ctrl+q` for the terminal and `Esc` to leave Insert.
 
-## Server with Docker
+Run trusted files from an idle shell. Cargo picks the target automatically, including binaries, examples and tests.
 
-No Neovim on the host? Build once, then mount the project.
+For Go tools, run `:MasonInstall gopls delve` on desktop or `pkg install golang gopls delve` in Termux. With rustup, run `rustup component add rust-analyzer rust-src rustfmt`.
+
+## Quick lookup
+
+Press `Alt+f` for all topics. Type `help` to see them again or `go help` for Go keys. Try `go for cond struct`, `cmp go rust interface`, `bash loop` or `sre latency`.
+
+- `Ctrl+u` clears the search. `Ctrl+d/b` scrolls. `Ctrl+Right/Left` changes pages.
+- `Alt+t/y` cycles themes. `Alt+c` toggles syntax colors. `Esc` returns to code. Use `:SheetFocus` to resume a docked search.
+- Try `:SheetTheme onyx-mint` or `:SheetLimit 5` for this session.
+
+[Sheet CLI](https://github.com/thineshsubramani/sheet-cli) · Same references in your terminal. Optional for Neovim.
+
+## Tune the armor
+
+Edit the linked files in this checkout and restart Neovim. No reinstall needed.
+
+| Change | File |
+| --- | --- |
+| Keys, editor options, theme | [mappings.lua](nvim/lua/mappings.lua) · [options.lua](nvim/lua/options.lua) · [chadrc.lua](nvim/lua/chadrc.lua) |
+| Sheet width, card limit and colors | [sheet.lua](nvim/lua/plugins/sheet.lua) · edit `width`, `max_cards` and `theme` |
+| Plugins, formatters and language servers | [plugins/init.lua](nvim/lua/plugins/init.lua) · [lspconfig.lua](nvim/lua/configs/lspconfig.lua) |
+| Another `Space r` language | [runners.lua](nvim/lua/weapon/runners.lua) · add `lua = file_runner("lua"),` to the returned table |
+
+## Update or undo
+
+- **Weapon** — Run `git pull --ff-only` here, restart Neovim, then run `:Lazy restore`.
+- **Sheet only** — Run `:SheetUpdate` and restart.
+- **Undo** — Close Neovim. Run `nvim -l install.lua --undo` here to restore the previous config. Plugin data stays.
+
+## Server without Neovim
+
+From this folder with Docker and Make, point `PROJECT` and `FILE` at your code.
 
 ```sh
 make build PROFILE=go
@@ -64,49 +72,4 @@ make smoke PROFILE=go
 make edit PROFILE=go PROJECT=../my-api FILE=main.go
 ```
 
-| Profile | Included |
-| --- | --- |
-| `base` | Neovim, plugins, Git, ripgrep, fd, Zsh |
-| `go` | Base + Go, gopls, Delve |
-| `python` | Base + Python, venv, pylsp |
-| `full` (default) | Go + Python + Node, TypeScript, HTML and CSS servers |
-
-From any project on Linux, no Makefile needed.
-
-```sh
-docker run --rm -it --user "$(id -u):$(id -g)" -v "$PWD:/workspace" weapon:go main.go
-```
-
-Only the mounted folder persists. Edits go straight to the host.
-Use `make shell` for Zsh. For an offline server, transfer the matching architecture
-with `docker save -o weapon.tar weapon:go` and `docker load -i weapon.tar`.
-Project dependencies may still need a network.
-
-## Adding more
-
-One folder per tool. Neovim lives in [nvim/](nvim/). Bash and Zsh can get their own
-folders later. The installer only links Neovim.
-
-## Interactive file runner
-
-Space r saves and runs the current Go, Python, Bash or Rust file in NvChad's horizontal Alt+h shell. The shell opens on demand, reappears when hidden, and remains interactive. Ctrl+q switches focus between code and this shell. The Termux arrow mappings are unchanged. Use Ctrl+q there to reach the shared terminal.
-
-Run from an idle prompt. On Linux the runner checks the foreground process group to avoid typing into an active program. Finish that job or interrupt it in the terminal before running again. On Bash and Zsh each command runs in the file's directory (the package root for Cargo) in a subshell. Older output scrolls into history and the new command starts at the top of the pane. Long output scrolls normally. The Sheet sidebar defaults to 35 columns.
-
-
-### Space r routing
-
-| Current file | Command |
-| --- | --- |
-| test.go | go run test.go |
-| app.py | python3 app.py (Python fallback on Windows) |
-| build.sh or a Bash shebang | bash ./build.sh (no executable bit needed) |
-| src/main.rs | cargo run, with --bin for a multi-binary package |
-| src/bin/feed.rs | cargo run --bin feed |
-| src/bin/worker/main.rs | cargo run --bin worker |
-| examples/demo.rs | cargo run --example demo |
-| tests/api.rs | cargo test --test api |
-
-Install the relevant tools on PATH. Rust needs a Cargo project and uses asynchronous cargo metadata to resolve workspace members and custom target names. Shared modules use default-run, a sole binary or a picker. Library-only packages report that no binary exists. Bash is used for both sh and bash filetypes. Run only trusted projects. The offline image does not bundle Cargo.
-
-To add a simple interpreter, add an entry such as `lua = file_runner("lua")` in [runners.lua](nvim/lua/weapon/runners.lua) and restart. Keys are Neovim filetypes. For a project-aware runner, call `done(directory, argv)` or `done(nil, message)`. Pass unquoted arguments. FileType registration, saving, quoting and Alt+h terminal reuse are shared.
+Profiles are `base`, `go`, `python` and `full` (default). Cargo is separate. Edits persist in the mounted project. Rebuild after plugin updates.
