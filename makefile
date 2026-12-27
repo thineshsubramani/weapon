@@ -18,7 +18,7 @@ endif
 REGISTRY ?= ghcr.io/thineshsubramani/weapon
 IMAGE ?= weapon:$(TAG)
 PROJECT ?= $(CURDIR)
-RUN = docker run --rm --user "$$(id -u):$$(id -g)"
+RUN = docker run --rm --hostname weapon --user "$$(id -u):$$(id -g)"
 MOUNT = --mount "type=bind,src=$(abspath $(PROJECT)),dst=/workspace"
 
 .PHONY: help install undo build edit shell test smoke clean push

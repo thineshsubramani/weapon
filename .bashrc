@@ -9,4 +9,6 @@ if [[ -L "$_weapon_file" ]]; then
 fi
 source "${_weapon_file%/*}/shell/aliases.sh"
 unset _weapon_file
+# Docker can run with a host UID that has no entry in /etc/passwd.
+if [[ ${WEAPON_OFFLINE:-} == 1 ]]; then PS1='weapon:\w\$ '; fi
 if [[ -r "$HOME/.bashrc.local" ]]; then source "$HOME/.bashrc.local"; fi
