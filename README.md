@@ -23,13 +23,23 @@ Windows 11 (Neovim only) — `.\install.ps1 nvim` links a directory junction. Un
 - **Check** — `./install.sh --status`
 - **Undo** — `./install.sh --rollback zsh` or `./install.sh --rollback all`. Keep the neighboring `.before-weapon` backups and `.weapon-state` files until then.
 
+## Terminal icons
+
+Run once where the terminal is displayed. Requires Git and curl.
+
+- Fedora / Ubuntu — `./scripts/font.sh linux`, then select **JetBrainsMonoNL Nerd Font Mono** in your terminal profile.
+- Termux — `./scripts/font.sh termux` in Termux itself. It backs up your font and reloads settings.
+- UserLAnd / SSH / Docker — use the client’s font. If it cannot load fonts, try `WEAPON_TEXT_ICONS=1 nvim` for text labels on common file types.
+
+Append `--undo` to either font command to restore the previous file. Normal installs leave fonts alone.
+
 ## Customizing Command
 
 [Bash](.bashrc) loads my original config first. [Zsh](.zshrc) uses Oh My Zsh if installed, the clean theme, Git, autosuggestions and syntax highlighting. Override settings in `~/.zshrc.settings`. Put personal tweaks in `~/.bashrc.local` or `~/.zshrc.local`.
 
 - [Shared aliases](shell/aliases.sh) — `gop`, `rup`, `bap`, `ep`, `np` open projects. `s` runs [Sheet CLI](https://github.com/thineshsubramani/sheet-cli).
 - [Keys](nvim/lua/mappings.lua) — `Space r` runs, `Space h` opens the same shell, `Ctrl+q` jumps back. Add languages in [runners.lua](nvim/lua/weapon/runners.lua).
-- [Sheet](nvim/lua/plugins/sheet.lua) — `Alt+f` sidebar, `Alt+m` float. Try `help` or `cmp go rust struct`.
+- [Sheet](nvim/lua/plugins/sheet.lua) — `Alt+f` sidebar, `Alt+m` float. Try `sheet commands`, `sheet keys` or `cmp go rust struct`.
 - New shell config? Add a file under `shell/` and source it beside the aliases. Keep secrets outside Git.
 
 ## Docker
