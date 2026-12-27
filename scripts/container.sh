@@ -16,6 +16,8 @@ link_config() {
     ln -s "/opt/weapon/$1" "$HOME/$2"
   fi
 }
+mkdir -p "$HOME/.config"
+link_config nvim .config/nvim
 link_config .bashrc .bashrc
 if [ -f /opt/weapon/.zshrc ]; then
   mkdir -p "$ZSH_CACHE_DIR"

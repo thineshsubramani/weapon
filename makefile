@@ -24,7 +24,7 @@ shell:
 	$(RUN) -it $(MOUNT) "$(IMAGE)" --shell
 smoke:
 	$(RUN) --network none -e WEAPON_TEST="$(PROFILE)" "$(IMAGE)" --headless -i NONE -n '+lua dofile("/opt/weapon/smoke.lua")' '+qa!'
-	$(RUN) --network none "$(IMAGE)" --shell -ic 'alias gop rup bap ep np s'
+	$(RUN) --network none "$(IMAGE)" --shell -ic 'test -f "$$HOME/.config/nvim/init.lua" && alias gop rup bap ep np s'
 	@if [ "$(PROFILE)" = zsh ]; then \
 	  $(RUN) --network none "$(IMAGE)" --shell -ic '[[ $$ZSH_THEME = clean ]] && (( $$+functions[_zsh_highlight] && $$+functions[_zsh_autosuggest_start] ))'; \
 	fi

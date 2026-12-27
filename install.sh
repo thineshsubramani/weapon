@@ -42,6 +42,7 @@ shell_paths() {
 shell_status() {
   if [[ -L $dst && $(readlink "$dst") == "$src" ]]; then
     if [[ -f $state && ! -L $state ]]; then echo linked; else echo untracked; fi
+  elif [[ $dst -ef $src ]]; then echo untracked
   elif exists "$state" || exists "$backup"; then echo conflict
   else echo unmanaged; fi
 }

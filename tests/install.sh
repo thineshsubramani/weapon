@@ -24,6 +24,11 @@ rm .zshrc
 "$install" zsh
 "$install" --rollback zsh
 [[ ! -L .zshrc && ! -e .zshrc ]]
+ln -s "$root" ./checkout
+ln -s checkout/.zshrc .zshrc
+if "$install" zsh; then exit 1; fi
+[[ $(readlink .zshrc) == checkout/.zshrc ]]
+rm .zshrc checkout
 touch .zshrc.before-weapon
 if "$install" bash zsh; then exit 1; fi
 [[ ! -L .bashrc ]]
