@@ -58,11 +58,13 @@ Check with `./install.sh --status fonts`. Restore with `./install.sh --rollback 
 
 ## Docker
 
-Every image includes Neovim and pinned plugins. Default is Bash without Go. Pick `zsh` for the configured shell or `go`, `python`, `full` for toolchains.
+Every image includes Neovim and pinned plugins. Default is Bash without Go. Pick `zsh` for the configured shell or `go`, `rust`, `go-rust`, `python` or `full` (Go, Python and Node.js). Rust includes `rustc`, Cargo and a native linker. `go+rust` also selects `go-rust`.
 
 ```sh
 make build smoke
 make build smoke PROFILE=zsh
+make build smoke PROFILE=rust
+make build smoke shell PROFILE=go-rust
 make build smoke PROFILE=ALL   # alias for full
 make edit PROFILE=zsh PROJECT=../my-api FILE=main.go
 make shell PROFILE=zsh

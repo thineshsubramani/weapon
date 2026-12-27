@@ -67,6 +67,18 @@ COPY .zshrc /opt/weapon/.zshrc
 ENV SHELL=/bin/zsh ZSH_CACHE_DIR=/tmp/weapon/.cache/oh-my-zsh
 USER 1000:1000
 
+# Copy the actual compiler and Cargo, without writable rustup proxies or downloads at startup.
+FROM rust:1.100.1-slim-trixie AS rustdist
+RUN mv "$(rustc --print sysroot)" /opt/rust && chmod -R go-w /opt/rust
+
+FROM tools AS rust
+USER root
+RUN apt-get update && apt-get install -y --no-install-recommends gcc libc6-dev \
+    && rm -rf /var/lib/apt/lists/*
+COPY --from=rustdist /opt/rust/ /opt/rust/
+ENV CARGO_HOME=${HOME}/.cargo PATH="/opt/rust/bin:${HOME}/.cargo/bin:${PATH}"
+USER 1000:1000
+
 FROM golang:1.26.6-trixie AS gobuild
 # Retry interrupted module downloads over HTTP/1.1 with checksum verification intact.
 RUN set -eu; \
@@ -79,6 +91,11 @@ RUN set -eu; \
     go clean -cache -modcache
 
 FROM tools AS go
+COPY --from=gobuild /usr/local/go /usr/local/go
+COPY --from=gobuild /go/bin/ /usr/local/bin/
+ENV PATH="/usr/local/go/bin:${PATH}"
+
+FROM rust AS go-rust
 COPY --from=gobuild /usr/local/go /usr/local/go
 COPY --from=gobuild /go/bin/ /usr/local/bin/
 ENV PATH="/usr/local/go/bin:${PATH}"

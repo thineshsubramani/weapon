@@ -2,8 +2,11 @@ PROFILE ?= base
 ifneq ($(filter ALL all FULL,$(PROFILE)),)
 override PROFILE := full
 endif
-ifeq ($(filter base zsh go python full,$(PROFILE)),)
-$(error Unknown PROFILE. Choose base, zsh, go, python or full)
+ifneq ($(filter rust-go rust+go go+rust,$(PROFILE)),)
+override PROFILE := go-rust
+endif
+ifeq ($(filter base zsh go rust go-rust python full,$(PROFILE)),)
+$(error Unknown PROFILE. Choose base, zsh, go, rust, go-rust, python or full)
 endif
 BETA ?= 0
 ifeq ($(BETA),1)
@@ -24,7 +27,7 @@ MOUNT = --mount "type=bind,src=$(abspath $(PROJECT)),dst=/workspace"
 .PHONY: help install undo build edit shell test smoke clean push
 help:
 	@echo 'make install | undo'
-	@echo 'make build | edit | shell | smoke | clean    PROFILE=base|zsh|go|python|full (ALL = full)'
+	@echo 'make build | edit | shell | smoke | clean    PROFILE=base|zsh|go|rust|go-rust|python|full (ALL = full)'
 	@echo 'BETA=1 selects nvim-beta/ and separate Docker tags. Default is stable.'
 	@echo 'make edit PROJECT=../repo FILE=main.go'
 

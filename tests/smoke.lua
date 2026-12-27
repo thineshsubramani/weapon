@@ -101,7 +101,7 @@ local function runner_test(profile)
   assert(vim.tbl_contains(lines(), "first run"), "previous output lost")
   alt_h()
   assert(vim.fn.bufwinid(buf) == -1, "Alt+h did not hide shell")
-  if profile == "go" then
+  if profile == "go" or profile == "go-rust" then
     run("test.go", { "package main", 'func main() { println("third run") }' }, "third run")
   else
     run("hello world.py", { 'print("third run")' }, "third run")
@@ -109,7 +109,7 @@ local function runner_test(profile)
   api.nvim_chan_send(job, "echo still-interactive\r")
   await("still-interactive")
   run("run me.sh", { "#!/usr/bin/env bash", '[[ -f "./run me.sh" ]] && echo bash-run-ok' }, "bash-run-ok")
-  if profile == "python" and vim.env.WEAPON_TEST == "desktop" then
+  if profile == "go-rust" or (profile == "python" and vim.env.WEAPON_TEST == "desktop") then
     assert(vim.fn.executable("cargo") == 1, "CI needs Cargo")
     local function write(name, lines)
       vim.fn.writefile(lines, dir .. "/" .. name)
@@ -243,7 +243,21 @@ local function check()
   end
   local profile = vim.env.WEAPON_TEST
   if profile == "desktop" or profile == "tablet" then dofile "tests/platform.lua" end
-  if profile == "full" or profile == "go" then
+  if profile == "rust" or profile == "go-rust" then
+    local dir = vim.fn.tempname()
+    vim.fn.mkdir(dir, "p")
+    local function exec(args)
+      local r = vim.system(args, { cwd = dir, text = true }):wait(30000)
+      assert(r.code == 0, r.stderr)
+      return vim.trim(r.stdout)
+    end
+    assert(exec({ "rustc", "--version" }):match("^rustc "))
+    exec({ "cargo", "init", "--bin", "--vcs", "none", "--name", "weapon_check", "." })
+    vim.fn.writefile({ 'fn main() { println!("rust-ok"); }' }, dir .. "/src/main.rs")
+    assert(exec({ "cargo", "run", "--offline", "--quiet" }) == "rust-ok")
+    vim.fn.delete(dir, "rf")
+  end
+  if profile == "full" or profile == "go" or profile == "go-rust" then
     for _, cmd in ipairs { "go", "gofmt", "gopls", "dlv" } do assert(vim.fn.executable(cmd) == 1, cmd) end
   end
   if profile == "full" or profile == "python" then
@@ -257,7 +271,7 @@ local function check()
   vim.cmd "setfiletype go"
   assert(vim.fn.maparg(" r", "n", false, true).callback, "Go run mapping missing")
   assert(not package.loaded["dap-go"], "opening Go loaded debugger")
-  if profile == "python" or profile == "full" or profile == "go" then runner_test(profile) end
+  if profile == "python" or profile == "full" or profile == "go" or profile == "go-rust" then runner_test(profile) end
   if profile == "desktop" and not require("weapon.platform").windows then runner_test("python") end
   assert(vim.v.errmsg == "", vim.v.errmsg)
 end

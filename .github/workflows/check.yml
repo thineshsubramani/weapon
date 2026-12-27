@@ -90,6 +90,7 @@ jobs:
       - run: make build smoke PROFILE=base
       - run: make build smoke PROFILE=zsh
       - run: make build smoke PROFILE=python BETA=1
+      - run: make build smoke PROFILE=go+rust
       - run: make build smoke PROFILE=ALL
       - run: docker image ls weapon
   legacy-builder:
@@ -104,3 +105,4 @@ jobs:
       - run: make build smoke
       - run: make build smoke PROFILE=zsh
       - run: make build smoke PROFILE=zsh BETA=1
+      - run: make build smoke PROFILE=rust BETA=1
