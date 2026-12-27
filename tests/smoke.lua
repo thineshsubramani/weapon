@@ -16,9 +16,19 @@ local function runner_test(profile)
     end
   end
   local editor = api.nvim_get_current_win()
+  local function press(key, mode)
+    local map = vim.fn.maparg(key, mode or "n", false, true)
+    assert(map.callback, "missing mapping: " .. key)
+    map.callback()
+  end
   if profile == "full" then
     alt_h()
     api.nvim_set_current_win(editor)
+  elseif profile == "python" then
+    press(" h")
+    assert(shell() == api.nvim_get_current_buf(), "Space h created an unrelated shell")
+    press("<C-q>", "t")
+    assert(api.nvim_get_current_win() == editor, "Space h lost the editor")
   end
   local buf = shell()
   local job
@@ -55,6 +65,22 @@ local function runner_test(profile)
     run("test.go", { "package main", 'func main() { println("first run") }' }, "first run")
     assert(vim.tbl_contains(lines(), "go run test.go"), "missing Go command")
   end
+  local function round_trip(key)
+    press(key)
+    assert(api.nvim_get_current_buf() == buf, "jump opened another terminal: " .. key)
+    assert(vim.b[buf].terminal_job_id == job, "jump replaced shell process")
+    press("<C-q>", "t")
+    assert(api.nvim_get_current_win() == editor, "Ctrl+Q lost original editor")
+  end
+  local windows = #api.nvim_list_wins()
+  round_trip("<C-q>")
+  round_trip(" h")
+  round_trip("<C-q>")
+  assert(#api.nvim_list_wins() == windows, "extra split after jumping")
+  alt_h()
+  assert(vim.fn.bufwinid(buf) == -1, "expected hidden terminal")
+  round_trip("<C-q>")
+  assert(#api.nvim_list_wins() == windows, "extra split after restoring terminal")
   api.nvim_chan_send(job, "echo interactive-shell-ok\r")
   await("interactive-shell-ok")
   if python then

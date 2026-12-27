@@ -42,8 +42,15 @@ function M.toggle()
     end
     return
   end
-  tab.weapon_insert = api.nvim_get_mode().mode:sub(1, 1) == "i"
-  tab.weapon_editor = api.nvim_get_current_win()
+  M.focus()
+end
+
+function M.focus()
+  local tab = vim.t
+  if vim.bo.buftype ~= "terminal" then
+    tab.weapon_insert = api.nvim_get_mode().mode:sub(1, 1) == "i"
+    tab.weapon_editor = api.nvim_get_current_win()
+  end
   vim.cmd.stopinsert()
   local _, win = show()
   api.nvim_set_current_win(win)

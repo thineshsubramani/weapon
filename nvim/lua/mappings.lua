@@ -8,6 +8,11 @@ map({ "n", "i", "t" }, "<C-q>", function()
   require("weapon.terminal").toggle()
 end, { desc = "Switch between code and terminal" })
 
+-- NvChad's default Space h creates an anonymous split on every press.
+map("n", "<leader>h", function()
+  require("weapon.terminal").focus()
+end, { desc = "Focus the shared horizontal terminal" })
+
 if host.local_tablet then
   -- Keep the first j immediate. Alt+h takes precedence over NvChad's split.
   for key, arrow in pairs { h = "Left", j = "Down", k = "Up", l = "Right" } do
