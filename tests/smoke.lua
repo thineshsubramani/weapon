@@ -190,6 +190,20 @@ local function check()
   local sheet = require "sheet"
   assert(#sheet.lookup("go for cond struct") == 3)
   assert(sheet.limit() == 3 and #sheet.lookup("linux net") == 3)
+  vim.api.nvim_buf_set_lines(0,0,-1,false,{"go "})
+  vim.cmd "doautocmd TextChangedI"
+  local _, _, suggestions = sheet.lookup("go ")
+  assert(#suggestions == 9, "expected three columns of suggestions")
+  local function press_sheet(key)
+    vim.fn.maparg(key, "i", false, true).callback()
+  end
+  for _ = 1, 3 do press_sheet("<Down>") end
+  press_sheet("<Tab>")
+  assert(vim.api.nvim_get_current_line() == suggestions[4].text, "second column completion")
+  vim.cmd "SheetSuggestions 5"
+  local _, _, fewer = sheet.lookup("go ")
+  assert(#fewer == 5 and sheet.limit() == 3)
+  vim.cmd "SheetSuggestions fill"
   vim.cmd "SheetLimit 6"
   assert(#sheet.lookup("linux net") == 6)
   sheet.limit(3)
