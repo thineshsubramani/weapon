@@ -1,4 +1,10 @@
 PROFILE ?= base
+ifneq ($(filter ALL all FULL,$(PROFILE)),)
+override PROFILE := full
+endif
+ifeq ($(filter base zsh go python full,$(PROFILE)),)
+$(error Unknown PROFILE. Choose base, zsh, go, python or full)
+endif
 REGISTRY ?= ghcr.io/thineshsubramani/weapon
 IMAGE ?= weapon:$(PROFILE)
 PROJECT ?= $(CURDIR)
@@ -8,7 +14,7 @@ MOUNT = --mount "type=bind,src=$(abspath $(PROJECT)),dst=/workspace"
 .PHONY: help install undo build edit shell test smoke clean push
 help:
 	@echo 'make install | undo'
-	@echo 'make build | edit | shell | smoke | clean    PROFILE=base|zsh|go|python|full'
+	@echo 'make build | edit | shell | smoke | clean    PROFILE=base|zsh|go|python|full (ALL = full)'
 	@echo 'make edit PROJECT=../repo FILE=main.go'
 
 install:

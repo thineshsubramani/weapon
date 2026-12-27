@@ -37,6 +37,7 @@ Every image includes Neovim and pinned plugins. Default is Bash without Go. Pick
 ```sh
 make build smoke
 make build smoke PROFILE=zsh
+make build smoke PROFILE=ALL   # alias for full
 make edit PROFILE=zsh PROJECT=../my-api FILE=main.go
 make shell PROFILE=zsh
 ```

@@ -67,5 +67,16 @@ jobs:
           persist-credentials: false
       - run: make build smoke PROFILE=base
       - run: make build smoke PROFILE=zsh
-      - run: make build smoke PROFILE=full
+      - run: make build smoke PROFILE=ALL
       - run: docker image ls weapon
+  legacy-builder:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      DOCKER_BUILDKIT: '0'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: make build smoke
+      - run: make build smoke PROFILE=zsh
