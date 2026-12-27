@@ -204,6 +204,22 @@ local function check()
   local sheet = require "sheet"
   assert(#sheet.lookup("go for cond struct") == 3)
   assert(sheet.limit() == 3 and #sheet.lookup("linux net") == 3)
+  for query, suffix in pairs({ ["linux journ"] = "-xe", ["k events"] = "-last", ["k logs"] = "-latest" }) do
+    vim.api.nvim_buf_set_lines(0,0,-1,false,{query})
+    vim.cmd "doautocmd TextChangedI"
+    local found = false
+    for _, w in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+      local b = vim.api.nvim_win_get_buf(w)
+      if vim.bo[b].filetype == "sheet" and b ~= vim.api.nvim_get_current_buf() then
+        local rows = vim.api.nvim_buf_get_lines(b,0,3,false)
+        for _, row in ipairs(rows) do
+          assert(vim.fn.strdisplaywidth(row) <= 35, "suggestion wrapped")
+          if row:find(suffix,1,true) then found = true end
+        end
+      end
+    end
+    assert(found, "hidden suffix for " .. query)
+  end
   vim.api.nvim_buf_set_lines(0,0,-1,false,{"go "})
   vim.cmd "doautocmd TextChangedI"
   local _, _, suggestions = sheet.lookup("go ")
