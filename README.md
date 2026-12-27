@@ -2,6 +2,8 @@
 
 My Neovim armor, Bash and Zsh. I install the [tools](requirements.yaml) myself. Weapon links the configs.
 
+*Note: This isn't intended for public use just yet it's a promising, premature Neovim plugin I built with the help of AI (more of an accidental invention, really). I might officially release it once I've put it through some solid daily testing. Feel free reach out!*
+
 ## Install
 
 Clone somewhere permanent, outside the config folders. On Termux use your home directory.
@@ -21,7 +23,7 @@ Windows 11 (Neovim only) — `.\install.ps1 nvim` links a directory junction. Un
 - **Check** — `./install.sh --status`
 - **Undo** — `./install.sh --rollback zsh` or `./install.sh --rollback all`. Keep the neighboring `.before-weapon` backups and `.weapon-state` files until then.
 
-## Make it yours
+## Customizing Command
 
 [Bash](.bashrc) loads my original config first. [Zsh](.zshrc) uses Oh My Zsh if installed, the clean theme, Git, autosuggestions and syntax highlighting. Override settings in `~/.zshrc.settings`. Put personal tweaks in `~/.bashrc.local` or `~/.zshrc.local`.
 
