@@ -65,9 +65,15 @@ ENV SHELL=/bin/zsh ZSH_CACHE_DIR=/tmp/weapon/.cache/oh-my-zsh
 USER 1000:1000
 
 FROM golang:1.26.6-trixie AS gobuild
-RUN go install golang.org/x/tools/gopls@v0.22.0 \
-    && go install github.com/go-delve/delve/cmd/dlv@v1.26.0 \
-    && go clean -cache -modcache
+# Retry interrupted module downloads over HTTP/1.1 with checksum verification intact.
+RUN set -eu; \
+    for tool in golang.org/x/tools/gopls@v0.22.0 github.com/go-delve/delve/cmd/dlv@v1.26.0; do \
+      go install "$tool" || ( \
+        export GODEBUG=http2client=0; \
+        sleep 2; go install "$tool" || { sleep 4; go install "$tool"; }; \
+      ) || exit 1; \
+    done; \
+    go clean -cache -modcache
 
 FROM tools AS go
 COPY --from=gobuild /usr/local/go /usr/local/go
