@@ -2,13 +2,17 @@
 [CmdletBinding()]
 param(
     [ValidateSet('nvim','all')][string]$Module = 'nvim',
+    [switch]$Beta,
+    [switch]$Doctor,
     [switch]$Rollback,
     [switch]$Status,
     [switch]$DryRun
 )
 $ErrorActionPreference = 'Stop'
 $flags = @()
-if ($Status) { $flags += '--status' }
+if ($Beta) { $flags += '--Beta' }
+if ($Doctor) { $flags += '--doctor' }
+elseif ($Status) { $flags += '--status' }
 elseif ($DryRun) { $flags += '--dry-run' }
 elseif ($Rollback) { $flags += '--undo' }
 & nvim -l (Join-Path $PSScriptRoot 'install.lua') @flags

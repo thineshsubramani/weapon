@@ -7,10 +7,11 @@ local function runner_test(profile)
   local runner = require "weapon.terminal"
   local term = require "nvchad.term"
   local function alt_h()
-    term.toggle { pos = "sp", id = "htoggleTerm" }
+    if vim.g.weapon_beta then runner.toggle_shell() else term.toggle { pos = "sp", id = "htoggleTerm" } end
     vim.cmd.stopinsert()
   end
   local function shell()
+    if vim.g.weapon_beta then return runner.shell() end
     for _, t in pairs(vim.g.nvchad_terms) do
       if t.id == "htoggleTerm" then return t.buf end
     end
@@ -51,8 +52,8 @@ local function runner_test(profile)
     assert(api.nvim_get_current_win() == editor, "runner took focus")
     buf = buf or shell()
     assert(buf and shell() == buf and vim.fn.bufwinid(buf) ~= -1, "runner lost shared shell")
-    job = job or vim.b[buf].terminal_job_id
-    assert(job == vim.b[buf].terminal_job_id, "runner replaced interactive shell")
+    job = job or vim.bo[buf].channel
+    assert(job == vim.bo[buf].channel, "runner replaced interactive shell")
     await(expected)
     -- Wait for the shell to regain the foreground after Cargo forwards program output.
     api.nvim_chan_send(job, "echo ready-" .. expected:gsub(" ", "-") .. "\r")
@@ -71,13 +72,13 @@ local function runner_test(profile)
   for _, cmd in ipairs { "SheetToggleSidebar", "SheetToggleSidebar", "SheetToggleSidebar", "SheetToggleFloat", "SheetToggleFloat" } do
     vim.cmd(cmd)
     assert(api.nvim_win_get_height(shell_win) == height, cmd .. " resized the shell")
-    assert(api.nvim_win_get_buf(shell_win) == buf and vim.b[buf].terminal_job_id == job, "Sheet replaced shell")
+    assert(api.nvim_win_get_buf(shell_win) == buf and vim.bo[buf].channel == job, "Sheet replaced shell")
   end
   assert(api.nvim_get_current_win() == editor, "Sheet lost runner focus")
   local function round_trip(key)
     press(key)
     assert(api.nvim_get_current_buf() == buf, "jump opened another terminal: " .. key)
-    assert(vim.b[buf].terminal_job_id == job, "jump replaced shell process")
+    assert(vim.bo[buf].channel == job, "jump replaced shell process")
     press("<C-q>", "t")
     assert(api.nvim_get_current_win() == editor, "Ctrl+Q lost original editor")
   end

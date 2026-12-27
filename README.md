@@ -23,6 +23,20 @@ Windows 11 (Neovim only) — `.\install.ps1 nvim` links a directory junction. Un
 - **Check** — `./install.sh --status`
 - **Undo** — `./install.sh --rollback zsh` or `./install.sh --rollback all`. Keep the neighboring `.before-weapon` backups and `.weapon-state` files until then.
 
+## Neovim beta
+
+Close Neovim before switching. The first beta launch needs network access for its own plugins.
+
+```sh
+./install.sh --Beta       # Link nvim-beta/ (also works with all)
+./install.sh --doctor     # Offline checks for the active setup
+./install.sh nvim         # Switch back to stable nvim/
+```
+
+Windows uses `.\install.ps1 -Beta`, `-Doctor` or no flags. Beta has separate plugins, lock and theme cache. Both profiles share the Neovim binary and system tools. `--rollback nvim` restores the original pre-Weapon config from either profile.
+
+Review changes with `git diff --no-index nvim nvim-beta`. Promote tested changes into `nvim/` selectively, keeping beta storage paths separate.
+
 ## Terminal icons
 
 Fonts are opt-in. Run `./install.sh fonts` or `./install.sh all fonts` on the terminal device with Git and curl. `all` alone skips fonts.

@@ -57,7 +57,29 @@ jobs:
           nvim -l install.lua
           WEAPON_TEST=desktop nvim --headless -n -i NONE '+lua dofile("tests/smoke.lua")' '+qa!'
           TERMUX_VERSION=test WEAPON_TEST=tablet nvim --headless -n -i NONE '+lua dofile("tests/smoke.lua")' '+qa!'
+          nvim -l install.lua --doctor
+          nvim -l install.lua --Beta
+          nvim -l install.lua --Beta
+          WEAPON_TEST=desktop nvim --headless -n -i NONE '+lua assert(vim.g.weapon_beta)' '+lua dofile("tests/smoke.lua")' '+qa!'
+          nvim -l install.lua --doctor
+          nvim -l install.lua
           nvim -l install.lua --undo
+      - name: Preserve original config through profile changes
+        if: runner.os == 'Linux'
+        run: |
+          set -eu
+          export XDG_CONFIG_HOME="$(mktemp -d)"
+          mkdir "$XDG_CONFIG_HOME/$NVIM_APPNAME"
+          echo original > "$XDG_CONFIG_HOME/$NVIM_APPNAME/sentinel"
+          ./install.sh nvim
+          ./install.sh --Beta
+          ./install.sh --status nvim | grep 'nvim: beta'
+          ./install.sh --doctor
+          ./install.sh nvim
+          ./install.sh --status nvim | grep 'nvim: stable'
+          ./install.sh --Beta nvim
+          ./install.sh --rollback nvim
+          grep original "$XDG_CONFIG_HOME/$NVIM_APPNAME/sentinel"
   container:
     runs-on: ubuntu-latest
     timeout-minutes: 25
