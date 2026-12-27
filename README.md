@@ -23,19 +23,17 @@ Windows 11 (Neovim only) — `.\install.ps1 nvim` links a directory junction. Un
 - **Check** — `./install.sh --status`
 - **Undo** — `./install.sh --rollback zsh` or `./install.sh --rollback all`. Keep the neighboring `.before-weapon` backups and `.weapon-state` files until then.
 
-## Neovim beta
+## Neovim profiles
 
-Close Neovim before switching. The first beta launch needs network access for its own plugins.
+Close Neovim before switching. The former beta is now the default. Existing links keep working until you switch.
 
 ```sh
-./install.sh --Beta       # Link nvim-beta/ (also works with all)
-./install.sh --doctor     # Offline checks for the active setup
-./install.sh nvim         # Switch back to stable nvim/
+./install.sh nvim             # Default (nvim-beta/)
+LEGACY=1 ./install.sh nvim    # Previous config (nvim/)
+./install.sh --doctor         # Check the active profile
 ```
 
-Windows uses `.\install.ps1 -Beta`, `-Doctor` or no flags. Beta has separate plugins, lock and theme cache. Both profiles share the Neovim binary and system tools. `--rollback nvim` restores the original pre-Weapon config from either profile.
-
-Review changes with `git diff --no-index nvim nvim-beta`. Promote tested changes into `nvim/` selectively, keeping beta storage paths separate.
+Use `make install` or `make install LEGACY=1`. On Windows use `.\install.ps1` or `.\install.ps1 -Legacy`. Profiles keep separate plugins and theme caches. First launch needs internet. `--rollback nvim` restores the original pre-Weapon config.
 
 ## Terminal icons
 
@@ -52,8 +50,8 @@ Check with `./install.sh --status fonts`. Restore with `./install.sh --rollback 
 [Bash](.bashrc) loads my original config first. [Zsh](.zshrc) uses Oh My Zsh if installed, the clean theme, Git, autosuggestions and syntax highlighting. Override settings in `~/.zshrc.settings`. Put personal tweaks in `~/.bashrc.local` or `~/.zshrc.local`.
 
 - [Shared aliases](shell/aliases.sh) — `gop`, `rup`, `bap`, `ep`, `np` open projects. `s` runs [Sheet CLI](https://github.com/thineshsubramani/sheet-cli).
-- [Keys](nvim/lua/mappings.lua) — `Space r` runs, `Space h` opens the same shell, `Ctrl+q` jumps back. Add languages in [runners.lua](nvim/lua/weapon/runners.lua).
-- [Sheet](nvim/lua/plugins/sheet.lua) — `Alt+f` sidebar, `Alt+m` float. Try `sheet commands`, `sheet keys` or `cmp go rust struct`.
+- [Keys](nvim-beta/lua/mappings.lua) — `Space r` runs, `Space h` opens the same shell, `Ctrl+q` jumps back. Add languages in [runners.lua](nvim-beta/lua/weapon/runners.lua).
+- [Sheet](nvim-beta/lua/plugins/sheet.lua) — `Alt+f` sidebar, `Alt+m` float. Try `sheet commands`, `sheet keys` or `cmp go rust struct`.
 - New shell config? Add a file under `shell/` and source it beside the aliases. Keep secrets outside Git.
 
 ## Docker
@@ -70,7 +68,7 @@ make edit PROFILE=zsh PROJECT=../my-api FILE=main.go
 make shell PROFILE=zsh
 ```
 
-Add `BETA=1` to each command to test `nvim-beta/` with any profile. For example, `make build smoke PROFILE=go BETA=1` then `make shell PROFILE=go BETA=1` uses `weapon:go-beta`. Omit the flag for `weapon:go`. Both use the same Neovim binary. Docker leaves host links alone.
+Use `make build smoke shell PROFILE=go-rust` for the default editor. Add `LEGACY=1` to each command for `weapon:go-rust-legacy`. Docker leaves host links alone.
 
 Start in Bash or Zsh and run `nvim` when ready. Only `make edit` opens the editor directly. Mount a writable project to keep changes after exit. Without a mount, `/workspace` is temporary.
 

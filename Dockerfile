@@ -18,7 +18,7 @@ RUN set -eu; arch="$(dpkg --print-architecture)"; case "$arch" in \
     tar -xzf /tmp/nvim.tgz --strip-components=1 -C /usr/local; rm /tmp/nvim.tgz
 
 ENV XDG_CONFIG_HOME=/opt/weapon HOME=/tmp/weapon SHELL=/bin/bash GIT_TERMINAL_PROMPT=0
-ARG NVIM_CONFIG=nvim
+ARG NVIM_CONFIG=nvim-beta
 COPY ${NVIM_CONFIG}/ /opt/weapon/nvim/
 COPY tests/smoke.lua /opt/weapon/smoke.lua
 COPY scripts/container.sh /usr/local/bin/weapon

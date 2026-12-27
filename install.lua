@@ -8,17 +8,18 @@ local function check(value, msg)
   return value
 end
 check(fn.has "nvim-0.12" == 1, "Neovim 0.12+ required")
-local beta, action = false, nil
+local legacy, action = vim.env.LEGACY == "1", nil
 for _, flag in ipairs(arg) do
-  if flag:lower() == "--beta" then beta = true
+  if flag:lower() == "--legacy" then legacy = true
+  elseif flag:lower() == "--beta" or flag == "--default" then legacy = false
   elseif not action and (flag == "--undo" or flag == "--status" or flag == "--dry-run" or flag == "--doctor") then
     action = flag
-  else check(false, "usage: nvim -l install.lua [--Beta] [--undo|--status|--dry-run|--doctor]") end
+  else check(false, "usage: nvim -l install.lua [--legacy] [--undo|--status|--dry-run|--doctor]") end
 end
 local root = fn.fnamemodify(arg[0], ":p:h")
-local stable = root .. "/nvim"
-local preview = root .. "/nvim-beta"
-local src = check(uv.fs_realpath(beta and preview or stable), "missing nvim directory")
+local old = root .. "/nvim"
+local default = root .. "/nvim-beta"
+local src = check(uv.fs_realpath(legacy and old or default), "missing nvim directory")
 local dst = fn.stdpath "config"
 local backup = dst .. ".before-weapon"
 local windows = fn.has "win32" == 1
@@ -31,8 +32,8 @@ end
 local current = uv.fs_lstat(dst)
 local profile = "unmanaged"
 if current and current.type == "link" then
-  if same(stable, dst) then profile = "stable"
-  elseif same(preview, dst) then profile = "beta" end
+  if same(old, dst) then profile = "legacy"
+  elseif same(default, dst) then profile = "default" end
 end
 local managed = profile ~= "unmanaged"
 if action == "--status" then

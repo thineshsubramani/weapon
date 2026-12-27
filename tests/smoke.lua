@@ -160,8 +160,8 @@ local function check()
   assert(require("chadrc").base46.theme == "ayu_dark")
   assert(vim.fn.maparg("<C-q>", "n", false, true).callback, "missing terminal switch")
   local plugins = require("lazy.core.config").plugins
-  if vim.env.WEAPON_EXPECT_BETA then
-    assert((vim.g.weapon_beta == true) == (vim.env.WEAPON_EXPECT_BETA == "1"), "wrong Docker profile")
+  if vim.env.WEAPON_EXPECT_LEGACY then
+    assert((vim.g.weapon_beta == true) == (vim.env.WEAPON_EXPECT_LEGACY == "0"), "wrong Docker profile")
     assert(not vim.uv.fs_stat(plugins.cheatsheet.dir .. "/.git"), "plugin history leaked into image")
   end
   -- Verify pins in the seed stage before stripping Git metadata for offline use.
@@ -204,7 +204,8 @@ local function check()
   local sheet = require "sheet"
   assert(#sheet.lookup("go for cond struct") == 3)
   assert(sheet.limit() == 3 and #sheet.lookup("linux net") == 3)
-  for query, suffix in pairs({ ["linux journ"] = "-xe", ["k events"] = "-last", ["k logs"] = "-latest" }) do
+  for query, suffix in pairs({ ["linux journ"] = "xe", ["k events"] = "last", ["k logs"] = "latest",
+    ["kubectl"] = "port-forward", ["git"] = "merge-rebase", ["go map"] = "delete", ["linux net"] = "curl" }) do
     vim.api.nvim_buf_set_lines(0,0,-1,false,{query})
     vim.cmd "doautocmd TextChangedI"
     local found = false
@@ -214,6 +215,7 @@ local function check()
         local rows = vim.api.nvim_buf_get_lines(b,0,3,false)
         for _, row in ipairs(rows) do
           assert(vim.fn.strdisplaywidth(row) <= 35, "suggestion wrapped")
+          assert(not row:find("…", 1, true), "truncated suggestion: " .. row)
           if row:find(suffix,1,true) then found = true end
         end
       end

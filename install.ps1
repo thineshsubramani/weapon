@@ -3,6 +3,7 @@
 param(
     [ValidateSet('nvim','all')][string]$Module = 'nvim',
     [switch]$Beta,
+    [switch]$Legacy,
     [switch]$Doctor,
     [switch]$Rollback,
     [switch]$Status,
@@ -10,7 +11,8 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $flags = @()
-if ($Beta) { $flags += '--Beta' }
+if ($Legacy) { $flags += '--legacy' }
+elseif ($Beta) { $flags += '--default' }
 if ($Doctor) { $flags += '--doctor' }
 elseif ($Status) { $flags += '--status' }
 elseif ($DryRun) { $flags += '--dry-run' }

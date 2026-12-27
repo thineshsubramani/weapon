@@ -5,20 +5,26 @@ umask 077
 root=$(cd -P -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 modules=(bash zsh nvim)
 usage() {
-  echo "Usage: ./install.sh [--Beta] [--dry-run|--status|--rollback|--doctor] all|bash|zsh|nvim|fonts ... [--exclude bash,zsh]"
+  echo "Usage: ./install.sh [--legacy] [--dry-run|--status|--rollback|--doctor] all|bash|zsh|nvim|fonts ... [--exclude bash,zsh]"
   echo "Optional: ./install.sh fonts or ./install.sh all fonts (all alone skips fonts)"
 }
 known() { [[ " ${modules[*]} fonts " == *" $1 "* && $1 != *' '* ]]; }
 die() { echo "weapon: $*" >&2; exit 1; }
 exists() { [[ -e $1 || -L $1 ]]; }
-profile=stable
+case ${LEGACY:-0} in
+  0) profile=default ;;
+  1) profile=legacy ;;
+  *) die 'LEGACY must be 0 or 1' ;;
+esac
+explicit=no
 mode=install
 selected=()
 exclude=,
 while (($#)); do
   case $1 in
     --help|-h) usage; exit 0 ;;
-    --Beta|--beta) profile=beta ;;
+    --Beta|--beta|--default) profile=default; explicit=yes ;;
+    --legacy|--Legacy|LEGACY=1) profile=legacy; explicit=yes ;;
     --dry-run|--status|--rollback|--doctor)
       [[ $mode == install ]] || die 'choose only one action'
       mode=${1#--} ;;
@@ -36,7 +42,7 @@ if [[ $mode == doctor ]]; then
   bash "$root/scripts/doctor.sh"
   exit $?
 fi
-if [[ $profile == beta && ${#selected[@]} == 0 ]]; then selected=(nvim); fi
+if [[ ( $explicit == yes || $profile == legacy ) && $mode != status && ${#selected[@]} == 0 ]]; then selected=(nvim); fi
 if [[ $mode == status && ${#selected[@]} == 0 ]]; then selected=("${modules[@]}" fonts); fi
 if (( ! ${#selected[@]} )); then usage; exit 0; fi
 
@@ -85,8 +91,7 @@ link_shell() {
   fi
 }
 editor() {
-  if [[ $profile == beta ]]; then nvim -l "$root/install.lua" --Beta "$@"
-  else nvim -l "$root/install.lua" "$@"; fi
+  nvim -l "$root/install.lua" "--$profile" "$@"
 }
 prior_profile=unmanaged
 font_module() {
@@ -123,7 +128,7 @@ for m in "${selected[@]}"; do
       die 'Neovim 0.12+ required for nvim. Use --exclude nvim to skip.'
     fi
     status=$(editor --status 2>&1) || die "$status"
-    case $status in stable|beta|unmanaged) prior_profile=$status ;; *) die "$status" ;; esac
+    case $status in default|legacy|unmanaged) prior_profile=$status ;; *) die "$status" ;; esac
     echo "nvim: $status"
     [[ $mode != status ]] || continue
     if [[ $mode == rollback ]]; then
@@ -158,8 +163,7 @@ undo() {
   if [[ $1 == fonts ]]; then font_module --undo; return; fi
   if [[ $1 != nvim ]]; then restore_shell "$1"
   elif [[ $mode == rollback || $prior_profile == unmanaged ]]; then editor --undo
-  elif [[ $prior_profile == beta ]]; then nvim -l "$root/install.lua" --Beta
-  else nvim -l "$root/install.lua"; fi
+  else nvim -l "$root/install.lua" "--$prior_profile"; fi
 }
 done_modules=()
 for m in "${pending[@]}"; do
