@@ -44,10 +44,11 @@ make edit PROFILE=zsh PROJECT=../my-api FILE=main.go
 make shell PROFILE=zsh
 ```
 
-Run `make push PROFILE=zsh` after signing in to GHCR with write access. Once published, on a Linux server with Docker use a read-only mount for inspection. Remove `,readonly` to edit.
+Start in Bash or Zsh and run `nvim` when ready. Only `make edit` opens the editor directly. Mount a writable project to keep changes after exit. Without a mount, `/workspace` is temporary.
 
 ```sh
 docker run --rm -it --user "$(id -u):$(id -g)" \
-  --mount "type=bind,src=$PWD,dst=/workspace,readonly" \
-  ghcr.io/thineshsubramani/weapon:zsh
+  --mount "type=bind,src=$PWD,dst=/workspace" weapon:zsh
 ```
+
+For inspection, add `,readonly` after `/workspace`. Publish with `make push PROFILE=zsh` after signing in to GHCR.

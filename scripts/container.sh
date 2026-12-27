@@ -24,8 +24,15 @@ if [ -f /opt/weapon/.zshrc ]; then
   link_config omz .oh-my-zsh
   link_config .zshrc .zshrc
 fi
+if [ -t 0 ] && [ ! -w /workspace ]; then
+  echo "Weapon: /workspace is not writable. Check the mount mode and host UID/GID." >&2
+fi
+if [ "$#" -eq 0 ]; then
+  exec "$SHELL"
+fi
 if [ "${1:-}" = --shell ]; then
   shift
   exec "$SHELL" "$@"
 fi
+if [ "$1" = nvim ]; then shift; fi
 exec nvim "$@"

@@ -14,11 +14,13 @@ map("n", "<leader>h", function()
 end, { desc = "Focus the shared horizontal terminal" })
 
 if host.container then
-  -- Handle Alt+: directly instead of relying on the terminal splitting it into Esc and :.
-  local opts = { desc = "Enter command mode" }
-  map("n", "<M-:>", ":", opts)
-  map({ "i", "x" }, "<M-:>", "<Esc>:", opts)
-  map("t", "<M-:>", [[<C-\><C-n>:]], opts)
+  -- Terminals can report the shifted character or the physical semicolon key.
+  local opts = { desc = "Enter command mode", nowait = true }
+  for _, key in ipairs { "<M-;>", "<M-:>", "<M-S-;>", "<M-S-:>" } do
+    map("n", key, ":", opts)
+    map({ "i", "x" }, key, "<Esc>:", opts)
+    map("t", key, [[<C-\><C-n>:]], opts)
+  end
 end
 
 if host.local_tablet then

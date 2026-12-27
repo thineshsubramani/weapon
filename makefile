@@ -24,10 +24,10 @@ undo:
 
 build:
 	docker build --target "$(PROFILE)" -t "$(IMAGE)" .
-edit test:
-	$(RUN) -it $(MOUNT) "$(IMAGE)" $(if $(FILE),-- "$(FILE)")
-shell:
-	$(RUN) -it $(MOUNT) "$(IMAGE)" --shell
+edit:
+	$(RUN) -it $(MOUNT) "$(IMAGE)" nvim $(if $(FILE),-- "$(FILE)")
+shell test:
+	$(RUN) -it $(MOUNT) "$(IMAGE)"
 smoke:
 	$(RUN) --network none -e WEAPON_TEST="$(PROFILE)" "$(IMAGE)" --headless -i NONE -n '+lua dofile("/opt/weapon/smoke.lua")' '+qa!'
 	$(RUN) --network none "$(IMAGE)" --shell -ic 'test -f "$$HOME/.config/nvim/init.lua" && alias gop rup bap ep np s'

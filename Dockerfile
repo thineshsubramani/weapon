@@ -36,7 +36,9 @@ COPY --from=seed /opt/weapon/ /opt/weapon/
 COPY .bashrc /opt/weapon/.bashrc
 COPY shell/ /opt/weapon/shell/
 ENV XDG_CONFIG_HOME=/opt/weapon HOME=/tmp/weapon SHELL=/bin/bash WEAPON_OFFLINE=1
+# Empty scratch directory for arbitrary --user IDs. Bind mounts retain host permissions.
 WORKDIR /workspace
+RUN chmod 1777 /workspace
 USER 1000:1000
 ENTRYPOINT ["/usr/local/bin/weapon"]
 
