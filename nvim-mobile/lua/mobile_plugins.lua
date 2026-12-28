@@ -30,6 +30,7 @@ return {
   {
     "nvim-tree/nvim-tree.lua",
     opts = {
+      hijack_netrw = false, -- already disabled before startup by lazy.nvim
       filesystem_watchers = { enable = false },
       git = { enable = false },
       diagnostics = { enable = false },

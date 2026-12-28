@@ -51,7 +51,8 @@ api.nvim_create_autocmd({ "BufEnter", "TextChanged", "TextChangedI", "TextChange
   callback = function(ev)
     if vim.bo[ev.buf].buftype ~= "" then return end
     local count = api.nvim_buf_line_count(ev.buf)
-    if ev.event ~= "BufEnter" and vim.b[ev.buf].mobile_lines ~= count then repair() end
+    if vim.b[ev.buf].mobile_lines == count then return end
+    if ev.event ~= "BufEnter" then repair() end
     vim.b[ev.buf].mobile_lines = count
   end,
 })
