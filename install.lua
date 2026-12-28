@@ -8,18 +8,18 @@ local function check(value, msg)
   return value
 end
 check(fn.has "nvim-0.12" == 1, "Neovim 0.12+ required")
-local legacy, action = vim.env.LEGACY == "1", nil
+local requested, action = vim.env.LEGACY == "1" and "legacy" or "default", nil
 for _, flag in ipairs(arg) do
-  if flag:lower() == "--legacy" then legacy = true
-  elseif flag:lower() == "--beta" or flag == "--default" then legacy = false
+  if flag:lower() == "--legacy" then requested = "legacy"
+  elseif flag == "--mobile" then requested = "mobile"
+  elseif flag:lower() == "--beta" or flag == "--default" then requested = "default"
   elseif not action and (flag == "--undo" or flag == "--status" or flag == "--dry-run" or flag == "--doctor") then
     action = flag
-  else check(false, "usage: nvim -l install.lua [--legacy] [--undo|--status|--dry-run|--doctor]") end
+  else check(false, "usage: nvim -l install.lua [--mobile|--legacy] [--undo|--status|--dry-run|--doctor]") end
 end
 local root = fn.fnamemodify(arg[0], ":p:h")
-local old = root .. "/nvim"
-local default = root .. "/nvim-beta"
-local src = check(uv.fs_realpath(legacy and old or default), "missing nvim directory")
+local profiles = { default = root .. "/nvim-beta", legacy = root .. "/nvim", mobile = root .. "/nvim-mobile" }
+local src = check(uv.fs_realpath(profiles[requested]), "missing " .. requested .. " nvim directory")
 local dst = fn.stdpath "config"
 local backup = dst .. ".before-weapon"
 local windows = fn.has "win32" == 1
@@ -32,8 +32,9 @@ end
 local current = uv.fs_lstat(dst)
 local profile = "unmanaged"
 if current and current.type == "link" then
-  if same(old, dst) then profile = "legacy"
-  elseif same(default, dst) then profile = "default" end
+  for name, path in pairs(profiles) do
+    if same(path, dst) then profile = name break end
+  end
 end
 local managed = profile ~= "unmanaged"
 if action == "--status" then
@@ -57,7 +58,7 @@ if action == "--undo" then
   if uv.fs_lstat(backup) then
     local ok, err = uv.fs_rename(backup, dst)
     if not ok then
-      uv.fs_symlink(src, dst, { dir = true, junction = windows })
+      uv.fs_symlink(profiles[profile], dst, { dir = true, junction = windows })
       check(false, err)
     end
   end

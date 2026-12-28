@@ -29,11 +29,20 @@ Close Neovim before switching. The former beta is now the default. Existing link
 
 ```sh
 ./install.sh nvim             # Default (nvim-beta/)
+./install.sh --mobile nvim    # Termux tablet (nvim-mobile/)
 LEGACY=1 ./install.sh nvim    # Previous config (nvim/)
 ./install.sh --doctor         # Check the active profile
 ```
 
 Use `make install` or `make install LEGACY=1`. On Windows use `.\install.ps1` or `.\install.ps1 -Legacy`. Profiles keep separate plugins and theme caches. First launch needs internet. `--rollback nvim` restores the original pre-Weapon config.
+
+### Termux tablet
+
+Run `./install.sh --mobile` in the checkout and open Neovim once online. Switch back with `./install.sh nvim`. Desktop and Docker stay on their existing profiles.
+
+- `Alt+h/j/k/l` moves like arrows, including in the terminal. `Space h` opens the shell, `Space H` toggles it and `Ctrl+q` jumps back.
+- `Alt+f/m` opens Sheet with six suggestions. `Alt+c` toggles code colors. Code completion is manual with `Ctrl+Space`. Use `R` in the tree to refresh.
+- If scrolling leaves gaps in adjacent panes, launch with `TERM=screen-256color nvim` in local Termux. This avoids the slower redraw fallback. Keep your global TERM unchanged.
 
 ## Terminal icons
 

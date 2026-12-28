@@ -5,7 +5,7 @@ umask 077
 root=$(cd -P -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 modules=(bash zsh nvim)
 usage() {
-  echo "Usage: ./install.sh [--legacy] [--dry-run|--status|--rollback|--doctor] all|bash|zsh|nvim|fonts ... [--exclude bash,zsh]"
+  echo "Usage: ./install.sh [--mobile|--legacy] [--dry-run|--status|--rollback|--doctor] all|bash|zsh|nvim|fonts ... [--exclude bash,zsh]"
   echo "Optional: ./install.sh fonts or ./install.sh all fonts (all alone skips fonts)"
 }
 known() { [[ " ${modules[*]} fonts " == *" $1 "* && $1 != *' '* ]]; }
@@ -24,6 +24,7 @@ while (($#)); do
   case $1 in
     --help|-h) usage; exit 0 ;;
     --Beta|--beta|--default) profile=default; explicit=yes ;;
+    --mobile) profile=mobile; explicit=yes ;;
     --legacy|--Legacy|LEGACY=1) profile=legacy; explicit=yes ;;
     --dry-run|--status|--rollback|--doctor)
       [[ $mode == install ]] || die 'choose only one action'
@@ -128,7 +129,7 @@ for m in "${selected[@]}"; do
       die 'Neovim 0.12+ required for nvim. Use --exclude nvim to skip.'
     fi
     status=$(editor --status 2>&1) || die "$status"
-    case $status in default|legacy|unmanaged) prior_profile=$status ;; *) die "$status" ;; esac
+    case $status in default|mobile|legacy|unmanaged) prior_profile=$status ;; *) die "$status" ;; esac
     echo "nvim: $status"
     [[ $mode != status ]] || continue
     if [[ $mode == rollback ]]; then

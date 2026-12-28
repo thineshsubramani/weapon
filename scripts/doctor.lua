@@ -6,9 +6,9 @@ return function(profile, dst, backup)
   report(profile == "unmanaged" and "WARN" or "OK", "Profile " .. profile .. " at " .. dst)
   if uv.fs_lstat(backup) then report(uv.fs_stat(backup) and "INFO" or "WARN", "Original backup " .. backup) end
   if profile == "unmanaged" then return end
-  local modern = profile == "default"
-  local data = fn.stdpath("data") .. (modern and "/weapon-beta" or "")
-  local state = fn.stdpath("state") .. (modern and "/weapon-beta/lazy-lock.json" or "/weapon-lock.json")
+  local suffix = ({ default = "/weapon-beta", mobile = "/weapon-mobile", legacy = "" })[profile]
+  local data = fn.stdpath("data") .. suffix
+  local state = fn.stdpath("state") .. suffix .. (profile == "legacy" and "/weapon-lock.json" or "/lazy-lock.json")
   local function read(path)
     return vim.json.decode(table.concat(fn.readfile(path), "\n"))
   end

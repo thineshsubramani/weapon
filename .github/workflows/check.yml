@@ -79,7 +79,15 @@ jobs:
           ./install.sh --doctor
           ./install.sh nvim
           ./install.sh --status nvim | grep 'nvim: default'
+          ./install.sh --mobile --dry-run
+          ./install.sh --status nvim | grep 'nvim: default'
+          ./install.sh --mobile
+          ./install.sh --mobile nvim
+          ./install.sh --status nvim | grep 'nvim: mobile'
+          TERM=xterm-256color TERMUX_VERSION=test nvim --headless -n -i NONE '+lua dofile("tests/mobile.lua")' '+qa!'
+          ./install.sh --doctor
           ./install.sh --legacy nvim
+          ./install.sh --mobile nvim
           ./install.sh --rollback nvim
           grep original "$XDG_CONFIG_HOME/$NVIM_APPNAME/sentinel"
   container:
